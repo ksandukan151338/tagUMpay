@@ -1,4 +1,5 @@
 ﻿
+
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -18,6 +19,8 @@ namespace tagUMpay
         private TextBox txtPassword;
 
         private ComboBox cmbStatus;
+
+        private CheckBox chkShowPassword;
 
         private Button btnSave;
         private Button btnCancel;
@@ -50,11 +53,12 @@ namespace tagUMpay
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
-                AutoScrollMinSize = new Size(0, 780)
+                AutoScrollMinSize = new Size(0, 820)
             };
 
             Controls.Add(pnlContent);
 
+            // Form Title
             Label lblTitle = new Label
             {
                 Text = "Add New Employee",
@@ -66,24 +70,36 @@ namespace tagUMpay
 
             pnlContent.Controls.Add(lblTitle);
 
+            // Required Fields Instruction
+            Label lblInstruction = new Label
+            {
+                Text = "* All fields marked with an asterisk (*) must be filled out.",
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(30, 55),
+                AutoSize = true
+            };
+
+            pnlContent.Controls.Add(lblInstruction);
+
             // First Name
-            AddLabel("First Name", 30, 80);
-            txtFirstName = AddTextBox(30, 105);
+            AddRequiredLabel("First Name", 30, 90);
+            txtFirstName = AddTextBox(30, 115);
 
             // Middle Name
-            AddLabel("Middle Name (Optional)", 30, 145);
-            txtMiddleName = AddTextBox(30, 170);
+            AddLabel("Middle Name (Optional)", 30, 155);
+            txtMiddleName = AddTextBox(30, 180);
 
             // Last Name
-            AddLabel("Last Name", 30, 210);
-            txtLastName = AddTextBox(30, 235);
+            AddRequiredLabel("Last Name", 30, 220);
+            txtLastName = AddTextBox(30, 245);
 
             // Name Extension
-            AddLabel("Name Extension", 30, 275);
+            AddLabel("Name Extension (Optional)", 30, 285);
 
             cmbExtension = new ComboBox
             {
-                Location = new Point(30, 300),
+                Location = new Point(30, 310),
                 Width = 360,
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Segoe UI", 10)
@@ -91,7 +107,7 @@ namespace tagUMpay
 
             cmbExtension.Items.AddRange(new object[]
             {
-    "None", "Jr.", "Sr.", "II", "III", "IV", "Other"
+                "None", "Jr.", "Sr.", "II", "III", "IV", "Other"
             });
 
             cmbExtension.SelectedIndex = 0;
@@ -100,23 +116,22 @@ namespace tagUMpay
             pnlContent.Controls.Add(cmbExtension);
 
             // Custom Extension
-            txtOtherExtension = AddTextBox(30, 360);
-            AddLabel("Enter Other Extension", 30, 335);
+            AddRequiredLabel("Enter Other Extension", 30, 345);
+
+            txtOtherExtension = AddTextBox(30, 370);
             txtOtherExtension.Visible = false;
             txtOtherExtension.Enabled = false;
 
             // Position ID
-            AddLabel("Position ID", 30, 410);
-
+            AddRequiredLabel("Position ID", 30, 410);
             txtPositionId = AddTextBox(30, 435);
 
             // Contact Information
-            AddLabel("Contact Information", 30, 475);
-
+            AddRequiredLabel("Contact Information", 30, 475);
             txtContactInfo = AddTextBox(30, 500);
 
             // Employment Status
-            AddLabel("Employment Status", 30, 540);
+            AddRequiredLabel("Employment Status", 30, 540);
 
             cmbStatus = new ComboBox
             {
@@ -126,31 +141,50 @@ namespace tagUMpay
                 Font = new Font("Segoe UI", 10)
             };
 
-            cmbStatus.Items.Add("Regular");
-            cmbStatus.Items.Add("Probationary");
-            cmbStatus.Items.Add("Contractual");
-            cmbStatus.Items.Add("Part-Time");
+            cmbStatus.Items.AddRange(new object[]
+            {
+                "Regular",
+                "Probationary",
+                "Contractual",
+                "Part-Time"
+            });
 
             cmbStatus.SelectedIndex = 0;
 
             pnlContent.Controls.Add(cmbStatus);
 
             // Username
-            AddLabel("Username", 30, 605);
-
+            AddRequiredLabel("Username", 30, 605);
             txtUsername = AddTextBox(30, 630);
 
             // Password
-            AddLabel("Password", 30, 670);
+            AddRequiredLabel("Password", 30, 670);
 
             txtPassword = AddTextBox(30, 695);
             txtPassword.UseSystemPasswordChar = true;
+
+            // Show/Hide Password Checkbox
+            chkShowPassword = new CheckBox
+            {
+                Text = "Show Password",
+                Location = new Point(30, 725),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9),
+                ForeColor = Color.DimGray
+            };
+
+            chkShowPassword.CheckedChanged += (s, e) =>
+            {
+                txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
+            };
+
+            pnlContent.Controls.Add(chkShowPassword);
 
             // Save Button
             btnSave = new Button
             {
                 Text = "SAVE EMPLOYEE",
-                Location = new Point(30, 740),
+                Location = new Point(30, 765),
                 Size = new Size(175, 40),
                 BackColor = Color.FromArgb(122, 28, 28),
                 ForeColor = Color.White,
@@ -163,7 +197,7 @@ namespace tagUMpay
             btnCancel = new Button
             {
                 Text = "CANCEL",
-                Location = new Point(215, 740),
+                Location = new Point(215, 765),
                 Size = new Size(175, 40),
                 BackColor = Color.LightGray,
                 FlatStyle = FlatStyle.Flat
@@ -173,13 +207,11 @@ namespace tagUMpay
 
             pnlContent.Controls.Add(btnSave);
             pnlContent.Controls.Add(btnCancel);
-            pnlContent.AutoScroll = false;
-            pnlContent.AutoScroll = true;
-            pnlContent.AutoScrollMinSize = new Size(0, 800);
 
+            pnlContent.AutoScrollMinSize = new Size(0, 820);
         }
 
-        // Creates a label
+        // Creates a regular label for optional fields
         private void AddLabel(string text, int x, int y)
         {
             Label label = new Label
@@ -191,6 +223,33 @@ namespace tagUMpay
             };
 
             pnlContent.Controls.Add(label);
+        }
+
+        // Creates a label with a red asterisk
+        private void AddRequiredLabel(string text, int x, int y)
+        {
+            Label lbl = new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            Label lblAsterisk = new Label
+            {
+                Text = "*",
+                Location = new Point(
+                    x + TextRenderer.MeasureText(text, lbl.Font).Width,
+                    y
+                ),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = Color.Red
+            };
+
+            pnlContent.Controls.Add(lbl);
+            pnlContent.Controls.Add(lblAsterisk);
         }
 
         // Creates a textbox
@@ -211,7 +270,7 @@ namespace tagUMpay
         // SAVE EMPLOYEE
         private void BtnSave_Click(object sender, EventArgs e)
         {
-            // Check if all required fields are filled
+            // Check required fields
             if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
                 string.IsNullOrWhiteSpace(txtLastName.Text) ||
                 string.IsNullOrWhiteSpace(txtPositionId.Text) ||
@@ -219,28 +278,49 @@ namespace tagUMpay
                 string.IsNullOrWhiteSpace(txtUsername.Text) ||
                 string.IsNullOrWhiteSpace(txtPassword.Text))
             {
-                MessageBox.Show("Please complete all required fields.");
+                MessageBox.Show(
+                    "Please complete all required fields.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
                 return;
             }
 
+            // Check custom name extension
             if (cmbExtension.SelectedItem?.ToString() == "Other" &&
                 string.IsNullOrWhiteSpace(txtOtherExtension.Text))
             {
-                MessageBox.Show("Please enter the custom name extension.");
+                MessageBox.Show(
+                    "Please enter the custom name extension.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                txtOtherExtension.Focus();
                 return;
             }
 
-            // Check if Position ID is a valid number
+            // Validate Position ID
             int positionId;
 
             if (!int.TryParse(txtPositionId.Text, out positionId) ||
                 positionId <= 0)
             {
-                MessageBox.Show("Please enter a valid Position ID.");
+                MessageBox.Show(
+                    "Please enter a valid Position ID.",
+                    "Invalid Position ID",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                txtPositionId.Focus();
                 return;
             }
 
-            // Create a new employee object
+            // Create new employee
             Employee newEmployee = new Employee();
 
             newEmployee.FirstName = txtFirstName.Text.Trim();
@@ -257,7 +337,8 @@ namespace tagUMpay
             }
             else
             {
-                newEmployee.NameExtension = cmbExtension.SelectedItem?.ToString() ?? "";
+                newEmployee.NameExtension =
+                    cmbExtension.SelectedItem?.ToString() ?? "";
             }
 
             newEmployee.PositionId = positionId;
@@ -266,7 +347,7 @@ namespace tagUMpay
             newEmployee.Username = txtUsername.Text.Trim();
             newEmployee.PasswordHash = txtPassword.Text;
 
-            // Save the employee
+            // Save employee
             bool result = EmployeeManager.AddEmployee(newEmployee);
 
             if (result)
@@ -274,7 +355,9 @@ namespace tagUMpay
                 MessageBox.Show(
                     "Employee successfully added!\nEmployee ID: " +
                     newEmployee.EmployeeId,
-                    "Success"
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
                 );
 
                 Close();
@@ -282,7 +365,10 @@ namespace tagUMpay
             else
             {
                 MessageBox.Show(
-                    "Username already exists. Please use another username."
+                    "Username already exists. Please use another username.",
+                    "Duplicate Username",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
                 );
             }
         }
