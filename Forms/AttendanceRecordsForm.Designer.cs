@@ -12,7 +12,6 @@ namespace tagUMpay
         private System.Windows.Forms.DateTimePicker dtpFrom;
         private System.Windows.Forms.Label lblTo;
         private System.Windows.Forms.DateTimePicker dtpTo;
-        private System.Windows.Forms.Button btnSearch;
 
         // Records grid (center)
         private System.Windows.Forms.DataGridView dgvAttendance;
@@ -44,117 +43,207 @@ namespace tagUMpay
 
         private void InitializeComponent()
         {
-            pnlFilter = new System.Windows.Forms.Panel();
-            lblEmployee = new System.Windows.Forms.Label();
-            cmbEmployee = new System.Windows.Forms.ComboBox();
-            lblFrom = new System.Windows.Forms.Label();
-            dtpFrom = new System.Windows.Forms.DateTimePicker();
-            lblTo = new System.Windows.Forms.Label();
-            dtpTo = new System.Windows.Forms.DateTimePicker();
-            btnSearch = new System.Windows.Forms.Button();
-            dgvAttendance = new System.Windows.Forms.DataGridView();
-            pnlSummary = new System.Windows.Forms.Panel();
-            lblDaysWorked = new System.Windows.Forms.Label();
-            lblDaysAbsent = new System.Windows.Forms.Label();
-            grpRecord = new System.Windows.Forms.GroupBox();
-            lblRecEmployee = new System.Windows.Forms.Label();
-            cmbRecEmployee = new System.Windows.Forms.ComboBox();
-            lblRecDate = new System.Windows.Forms.Label();
-            dtpRecDate = new System.Windows.Forms.DateTimePicker();
-            lblStatus = new System.Windows.Forms.Label();
-            cmbStatus = new System.Windows.Forms.ComboBox();
-            btnSave = new System.Windows.Forms.Button();
-            btnClear = new System.Windows.Forms.Button();
-            ((System.ComponentModel.ISupportInitialize)dgvAttendance).BeginInit();
+            pnlFilter = new Panel();
+            lblEmployee = new Label();
+            cmbEmployee = new ComboBox();
+            lblFrom = new Label();
+            dtpFrom = new DateTimePicker();
+            lblTo = new Label();
+            dtpTo = new DateTimePicker();
+            dgvAttendance = new DataGridView();
+            dataGridViewTextBoxColumn1 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn2 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn3 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn4 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn5 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn6 = new DataGridViewTextBoxColumn();
+            pnlSummary = new Panel();
+            lblDaysWorked = new Label();
+            lblDaysAbsent = new Label();
+            grpRecord = new GroupBox();
+            lblRecEmployee = new Label();
+            cmbRecEmployee = new ComboBox();
+            lblRecDate = new Label();
+            dtpRecDate = new DateTimePicker();
+            lblStatus = new Label();
+            cmbStatus = new ComboBox();
+            btnSave = new Button();
+            btnClear = new Button();
             pnlFilter.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvAttendance).BeginInit();
             pnlSummary.SuspendLayout();
             grpRecord.SuspendLayout();
             SuspendLayout();
-
-            // ---------- pnlFilter ----------
-            pnlFilter.Dock = System.Windows.Forms.DockStyle.Top;
-            pnlFilter.Height = 70;
-            pnlFilter.Padding = new System.Windows.Forms.Padding(10);
+            // 
+            // pnlFilter
+            // 
             pnlFilter.Controls.Add(lblEmployee);
             pnlFilter.Controls.Add(cmbEmployee);
             pnlFilter.Controls.Add(lblFrom);
             pnlFilter.Controls.Add(dtpFrom);
             pnlFilter.Controls.Add(lblTo);
             pnlFilter.Controls.Add(dtpTo);
-            pnlFilter.Controls.Add(btnSearch);
-
+            pnlFilter.Dock = DockStyle.Top;
+            pnlFilter.Location = new Point(0, 0);
+            pnlFilter.Margin = new Padding(4);
+            pnlFilter.Name = "pnlFilter";
+            pnlFilter.Padding = new Padding(12);
+            pnlFilter.Size = new Size(975, 88);
+            pnlFilter.TabIndex = 3;
+            // 
+            // lblEmployee
+            // 
             lblEmployee.AutoSize = true;
-            lblEmployee.Location = new System.Drawing.Point(15, 12);
+            lblEmployee.Location = new Point(19, 15);
+            lblEmployee.Margin = new Padding(4, 0, 4, 0);
+            lblEmployee.Name = "lblEmployee";
+            lblEmployee.Size = new Size(90, 25);
+            lblEmployee.TabIndex = 0;
             lblEmployee.Text = "Employee";
-
-            cmbEmployee.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            cmbEmployee.Location = new System.Drawing.Point(15, 33);
+            // 
+            // cmbEmployee
+            // 
+            cmbEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbEmployee.Location = new Point(19, 41);
+            cmbEmployee.Margin = new Padding(4);
             cmbEmployee.Name = "cmbEmployee";
-            cmbEmployee.Size = new System.Drawing.Size(200, 28);
-
+            cmbEmployee.Size = new Size(249, 33);
+            cmbEmployee.TabIndex = 1;
+            // 
+            // lblFrom
+            // 
             lblFrom.AutoSize = true;
-            lblFrom.Location = new System.Drawing.Point(230, 12);
+            lblFrom.Location = new Point(288, 15);
+            lblFrom.Margin = new Padding(4, 0, 4, 0);
+            lblFrom.Name = "lblFrom";
+            lblFrom.Size = new Size(54, 25);
+            lblFrom.TabIndex = 2;
             lblFrom.Text = "From";
-
-            dtpFrom.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            dtpFrom.Location = new System.Drawing.Point(230, 33);
+            // 
+            // dtpFrom
+            // 
+            dtpFrom.Format = DateTimePickerFormat.Short;
+            dtpFrom.Location = new Point(288, 41);
+            dtpFrom.Margin = new Padding(4);
             dtpFrom.Name = "dtpFrom";
-            dtpFrom.Size = new System.Drawing.Size(130, 27);
-
+            dtpFrom.Size = new Size(162, 31);
+            dtpFrom.TabIndex = 3;
+            // 
+            // lblTo
+            // 
             lblTo.AutoSize = true;
-            lblTo.Location = new System.Drawing.Point(375, 12);
+            lblTo.Location = new Point(469, 15);
+            lblTo.Margin = new Padding(4, 0, 4, 0);
+            lblTo.Name = "lblTo";
+            lblTo.Size = new Size(30, 25);
+            lblTo.TabIndex = 4;
             lblTo.Text = "To";
-
-            dtpTo.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            dtpTo.Location = new System.Drawing.Point(375, 33);
+            // 
+            // dtpTo
+            // 
+            dtpTo.Format = DateTimePickerFormat.Short;
+            dtpTo.Location = new Point(469, 41);
+            dtpTo.Margin = new Padding(4);
             dtpTo.Name = "dtpTo";
-            dtpTo.Size = new System.Drawing.Size(130, 27);
-
-            btnSearch.Location = new System.Drawing.Point(525, 30);
-            btnSearch.Name = "btnSearch";
-            btnSearch.Size = new System.Drawing.Size(100, 32);
-            btnSearch.Text = "Search";
-            btnSearch.UseVisualStyleBackColor = true;
-            btnSearch.Click += btnSearch_Click;
-
-            // ---------- dgvAttendance ----------
+            dtpTo.Size = new Size(162, 31);
+            dtpTo.TabIndex = 5;
+            // 
+            // dgvAttendance
+            // 
             dgvAttendance.AllowUserToAddRows = false;
             dgvAttendance.AllowUserToDeleteRows = false;
-            dgvAttendance.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            dgvAttendance.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvAttendance.Dock = System.Windows.Forms.DockStyle.Fill;
+            dgvAttendance.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvAttendance.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            dgvAttendance.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn1, dataGridViewTextBoxColumn2, dataGridViewTextBoxColumn3, dataGridViewTextBoxColumn4, dataGridViewTextBoxColumn5, dataGridViewTextBoxColumn6 });
+            dgvAttendance.Dock = DockStyle.Fill;
+            dgvAttendance.Location = new Point(0, 88);
+            dgvAttendance.Margin = new Padding(4);
             dgvAttendance.MultiSelect = false;
             dgvAttendance.Name = "dgvAttendance";
             dgvAttendance.ReadOnly = true;
             dgvAttendance.RowHeadersVisible = false;
-            dgvAttendance.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            dgvAttendance.Columns.Add("colDate", "Date");
-            dgvAttendance.Columns.Add("colEmployee", "Employee");
-            dgvAttendance.Columns.Add("colTimeIn", "Time In");
-            dgvAttendance.Columns.Add("colTimeOut", "Time Out");
-            dgvAttendance.Columns.Add("colOvertime", "Overtime Hrs");
-            dgvAttendance.Columns.Add("colStatus", "Status");
-
-            // ---------- pnlSummary ----------
-            pnlSummary.Dock = System.Windows.Forms.DockStyle.Bottom;
-            pnlSummary.Height = 40;
+            dgvAttendance.RowHeadersWidth = 62;
+            dgvAttendance.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvAttendance.Size = new Size(975, 387);
+            dgvAttendance.TabIndex = 0;
+            // 
+            // dataGridViewTextBoxColumn1
+            // 
+            dataGridViewTextBoxColumn1.HeaderText = "Date";
+            dataGridViewTextBoxColumn1.MinimumWidth = 8;
+            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
+            dataGridViewTextBoxColumn1.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn2
+            // 
+            dataGridViewTextBoxColumn2.HeaderText = "Employee";
+            dataGridViewTextBoxColumn2.MinimumWidth = 8;
+            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
+            dataGridViewTextBoxColumn2.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn3
+            // 
+            dataGridViewTextBoxColumn3.HeaderText = "Time In";
+            dataGridViewTextBoxColumn3.MinimumWidth = 8;
+            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
+            dataGridViewTextBoxColumn3.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn4
+            // 
+            dataGridViewTextBoxColumn4.HeaderText = "Time Out";
+            dataGridViewTextBoxColumn4.MinimumWidth = 8;
+            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
+            dataGridViewTextBoxColumn4.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn5
+            // 
+            dataGridViewTextBoxColumn5.HeaderText = "Overtime Hrs";
+            dataGridViewTextBoxColumn5.MinimumWidth = 8;
+            dataGridViewTextBoxColumn5.Name = "dataGridViewTextBoxColumn5";
+            dataGridViewTextBoxColumn5.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn6
+            // 
+            dataGridViewTextBoxColumn6.HeaderText = "Status";
+            dataGridViewTextBoxColumn6.MinimumWidth = 8;
+            dataGridViewTextBoxColumn6.Name = "dataGridViewTextBoxColumn6";
+            dataGridViewTextBoxColumn6.ReadOnly = true;
+            // 
+            // pnlSummary
+            // 
             pnlSummary.Controls.Add(lblDaysWorked);
             pnlSummary.Controls.Add(lblDaysAbsent);
-
+            pnlSummary.Dock = DockStyle.Bottom;
+            pnlSummary.Location = new Point(0, 475);
+            pnlSummary.Margin = new Padding(4);
+            pnlSummary.Name = "pnlSummary";
+            pnlSummary.Size = new Size(975, 50);
+            pnlSummary.TabIndex = 1;
+            // 
+            // lblDaysWorked
+            // 
             lblDaysWorked.AutoSize = true;
-            lblDaysWorked.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            lblDaysWorked.Location = new System.Drawing.Point(15, 10);
+            lblDaysWorked.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblDaysWorked.Location = new Point(19, 12);
+            lblDaysWorked.Margin = new Padding(4, 0, 4, 0);
+            lblDaysWorked.Name = "lblDaysWorked";
+            lblDaysWorked.Size = new Size(160, 28);
+            lblDaysWorked.TabIndex = 0;
             lblDaysWorked.Text = "Days Worked: 0";
-
+            // 
+            // lblDaysAbsent
+            // 
             lblDaysAbsent.AutoSize = true;
-            lblDaysAbsent.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            lblDaysAbsent.Location = new System.Drawing.Point(200, 10);
+            lblDaysAbsent.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblDaysAbsent.Location = new Point(250, 12);
+            lblDaysAbsent.Margin = new Padding(4, 0, 4, 0);
+            lblDaysAbsent.Name = "lblDaysAbsent";
+            lblDaysAbsent.Size = new Size(176, 28);
+            lblDaysAbsent.TabIndex = 1;
             lblDaysAbsent.Text = "Total Absences: 0";
-
-            // ---------- grpRecord ----------
-            grpRecord.Dock = System.Windows.Forms.DockStyle.Bottom;
-            grpRecord.Height = 100;
-            grpRecord.Text = "Record Attendance";
+            // 
+            // grpRecord
+            // 
             grpRecord.Controls.Add(lblRecEmployee);
             grpRecord.Controls.Add(cmbRecEmployee);
             grpRecord.Controls.Add(lblRecDate);
@@ -163,71 +252,126 @@ namespace tagUMpay
             grpRecord.Controls.Add(cmbStatus);
             grpRecord.Controls.Add(btnSave);
             grpRecord.Controls.Add(btnClear);
-
+            grpRecord.Dock = DockStyle.Bottom;
+            grpRecord.Location = new Point(0, 525);
+            grpRecord.Margin = new Padding(4);
+            grpRecord.Name = "grpRecord";
+            grpRecord.Padding = new Padding(4);
+            grpRecord.Size = new Size(975, 125);
+            grpRecord.TabIndex = 2;
+            grpRecord.TabStop = false;
+            grpRecord.Text = "Record Attendance";
+            grpRecord.Enter += grpRecord_Enter;
+            // 
+            // lblRecEmployee
+            // 
             lblRecEmployee.AutoSize = true;
-            lblRecEmployee.Location = new System.Drawing.Point(15, 28);
+            lblRecEmployee.Location = new Point(19, 35);
+            lblRecEmployee.Margin = new Padding(4, 0, 4, 0);
+            lblRecEmployee.Name = "lblRecEmployee";
+            lblRecEmployee.Size = new Size(90, 25);
+            lblRecEmployee.TabIndex = 0;
             lblRecEmployee.Text = "Employee";
-
-            cmbRecEmployee.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            cmbRecEmployee.Location = new System.Drawing.Point(15, 50);
+            // 
+            // cmbRecEmployee
+            // 
+            cmbRecEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbRecEmployee.Location = new Point(19, 62);
+            cmbRecEmployee.Margin = new Padding(4);
             cmbRecEmployee.Name = "cmbRecEmployee";
-            cmbRecEmployee.Size = new System.Drawing.Size(200, 28);
-
+            cmbRecEmployee.Size = new Size(249, 33);
+            cmbRecEmployee.TabIndex = 1;
+            // 
+            // lblRecDate
+            // 
             lblRecDate.AutoSize = true;
-            lblRecDate.Location = new System.Drawing.Point(230, 28);
+            lblRecDate.Location = new Point(288, 35);
+            lblRecDate.Margin = new Padding(4, 0, 4, 0);
+            lblRecDate.Name = "lblRecDate";
+            lblRecDate.Size = new Size(49, 25);
+            lblRecDate.TabIndex = 2;
             lblRecDate.Text = "Date";
-
-            dtpRecDate.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            dtpRecDate.Location = new System.Drawing.Point(230, 50);
+            // 
+            // dtpRecDate
+            // 
+            dtpRecDate.Format = DateTimePickerFormat.Short;
+            dtpRecDate.Location = new Point(288, 62);
+            dtpRecDate.Margin = new Padding(4);
             dtpRecDate.Name = "dtpRecDate";
-            dtpRecDate.Size = new System.Drawing.Size(130, 27);
-
+            dtpRecDate.Size = new Size(162, 31);
+            dtpRecDate.TabIndex = 3;
+            // 
+            // lblStatus
+            // 
             lblStatus.AutoSize = true;
-            lblStatus.Location = new System.Drawing.Point(375, 28);
+            lblStatus.Location = new Point(469, 35);
+            lblStatus.Margin = new Padding(4, 0, 4, 0);
+            lblStatus.Name = "lblStatus";
+            lblStatus.Size = new Size(60, 25);
+            lblStatus.TabIndex = 4;
             lblStatus.Text = "Status";
-
-            cmbStatus.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            // 
+            // cmbStatus
+            // 
+            cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbStatus.Items.AddRange(new object[] { "Present", "Absent" });
-            cmbStatus.Location = new System.Drawing.Point(375, 50);
+            cmbStatus.Location = new Point(469, 62);
+            cmbStatus.Margin = new Padding(4);
             cmbStatus.Name = "cmbStatus";
-            cmbStatus.Size = new System.Drawing.Size(120, 28);
-
-            btnSave.Location = new System.Drawing.Point(525, 47);
+            cmbStatus.Size = new Size(149, 33);
+            cmbStatus.TabIndex = 5;
+            // 
+            // btnSave
+            // 
+            btnSave.Location = new Point(656, 59);
+            btnSave.Margin = new Padding(4);
             btnSave.Name = "btnSave";
-            btnSave.Size = new System.Drawing.Size(100, 32);
+            btnSave.Size = new Size(125, 40);
+            btnSave.TabIndex = 6;
             btnSave.Text = "Save";
             btnSave.UseVisualStyleBackColor = true;
             btnSave.Click += btnSave_Click;
-
-            btnClear.Location = new System.Drawing.Point(635, 47);
+            // 
+            // btnClear
+            // 
+            btnClear.Location = new Point(794, 59);
+            btnClear.Margin = new Padding(4);
             btnClear.Name = "btnClear";
-            btnClear.Size = new System.Drawing.Size(100, 32);
+            btnClear.Size = new Size(125, 40);
+            btnClear.TabIndex = 7;
             btnClear.Text = "Clear";
             btnClear.UseVisualStyleBackColor = true;
             btnClear.Click += btnClear_Click;
-
-            // ---------- AttendanceRecordsForm ----------
-            // Fill control is added first so the docked bars claim their space before it.
-            AutoScaleDimensions = new System.Drawing.SizeF(8F, 20F);
-            AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(780, 520);
+            // 
+            // AttendanceRecordsForm
+            // 
+            AutoScaleDimensions = new SizeF(10F, 25F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(975, 650);
             Controls.Add(dgvAttendance);
             Controls.Add(pnlSummary);
             Controls.Add(grpRecord);
             Controls.Add(pnlFilter);
-            MinimumSize = new System.Drawing.Size(800, 500);
+            Margin = new Padding(4);
+            MinimumSize = new Size(994, 611);
             Name = "AttendanceRecordsForm";
-            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "tagUMpay - Attendance Records";
-
-            ((System.ComponentModel.ISupportInitialize)dgvAttendance).EndInit();
             pnlFilter.ResumeLayout(false);
             pnlFilter.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvAttendance).EndInit();
             pnlSummary.ResumeLayout(false);
             pnlSummary.PerformLayout();
             grpRecord.ResumeLayout(false);
             grpRecord.PerformLayout();
             ResumeLayout(false);
         }
+
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn1;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn4;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn5;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn6;
     }
 }

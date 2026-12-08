@@ -86,9 +86,12 @@ namespace tagUMpay
 
         public void viewAttendance()
         {
-            using (AttendanceRecordsForm attendanceForm = new AttendanceRecordsForm(false))
+            using (AttendanceRecordsForm attendanceForm =
+                new AttendanceRecordsForm(false, this))
             {
-                attendanceForm.Text = "tagUMpay - My Attendance (" + FullName + ")";
+                attendanceForm.Text =
+                    "tagUMpay - My Attendance (" + FullName + ")";
+
                 attendanceForm.ShowDialog();
             }
         }
@@ -101,6 +104,7 @@ namespace tagUMpay
                 payrollForm.ShowDialog();
             }
         }
+
 
         public override void getDashboardOptions()
         {
