@@ -57,7 +57,7 @@ namespace tagUMpay
 
             // ---------- pnlPeriod ----------
             pnlPeriod.Dock = System.Windows.Forms.DockStyle.Top;
-            pnlPeriod.Height = 70;
+            pnlPeriod.Height = 140;
             pnlPeriod.Controls.Add(lblEmployee);
             pnlPeriod.Controls.Add(cmbEmployee);
             pnlPeriod.Controls.Add(lblFrom);
@@ -122,6 +122,7 @@ namespace tagUMpay
             dgvPayroll.Columns.Add("colPeriod", "Payroll Period");
             dgvPayroll.Columns.Add("colEmployee", "Employee");
             dgvPayroll.Columns.Add("colDaysWorked", "Days Worked");
+            dgvPayroll.Columns.Add("colPaidLeave", "Paid Leave");
             dgvPayroll.Columns.Add("colDaysAbsent", "Days Absent");
             dgvPayroll.Columns.Add("colOvertimeHrs", "Overtime Hrs");
             dgvPayroll.Columns.Add("colBasicPay", "Basic Pay");
@@ -136,7 +137,7 @@ namespace tagUMpay
 
             // ---------- pnlBottom ----------
             pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-            pnlBottom.Height = 60;
+            pnlBottom.Size = new System.Drawing.Size(790, 60);
             pnlBottom.Controls.Add(lblTotalGross);
             pnlBottom.Controls.Add(btnSavePayroll);
             pnlBottom.Controls.Add(btnClose);
@@ -151,6 +152,7 @@ namespace tagUMpay
             btnSavePayroll.Name = "btnSavePayroll";
             btnSavePayroll.Size = new System.Drawing.Size(130, 36);
             btnSavePayroll.Text = "Save Payroll";
+            btnSavePayroll.Visible = true;
             btnSavePayroll.UseVisualStyleBackColor = true;
             btnSavePayroll.Click += btnSavePayroll_Click;
 

@@ -1,4 +1,5 @@
 ﻿
+
 using System;
 
 namespace tagUMpay
@@ -15,6 +16,7 @@ namespace tagUMpay
 
         public DateTime? TimeOut { get; set; }
 
+        // Overtime is calculated only for actual Present records.
         public decimal OvertimeHours
         {
             get
@@ -24,17 +26,18 @@ namespace tagUMpay
                     TimeOut == null ||
                     TimeOut <= TimeIn)
                 {
-                    return 0;
+                    return 0m;
                 }
 
-                TimeSpan totalHours = TimeOut.Value - TimeIn.Value;
+                TimeSpan totalHours =
+                    TimeOut.Value - TimeIn.Value;
 
                 decimal workedHours =
                     (decimal)totalHours.TotalHours;
 
                 decimal overtime = workedHours - 8m;
 
-                return overtime > 0 ? overtime : 0;
+                return overtime > 0m ? overtime : 0m;
             }
         }
     }

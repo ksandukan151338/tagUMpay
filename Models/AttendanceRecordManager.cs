@@ -6,11 +6,12 @@ namespace tagUMpay
 {
     public class AttendanceRecordManager
     {
+        // TEMPORARY IN-MEMORY STORAGE.
+        // This list will be replaced with MySQL queries later.
         private static List<AttendanceRecord> records =
             new List<AttendanceRecord>();
 
         // SAVE OR UPDATE ATTENDANCE
-
         public static bool SaveRecord(AttendanceRecord newRecord)
         {
             if (newRecord == null ||
@@ -20,16 +21,15 @@ namespace tagUMpay
                 return false;
             }
 
+            // Validate Present records.
             if (newRecord.Status == "Present")
             {
-                // At least one time entry must be provided.
                 if (newRecord.TimeIn == null &&
                     newRecord.TimeOut == null)
                 {
                     return false;
                 }
 
-                // If both times exist, Time Out must be later.
                 if (newRecord.TimeIn != null &&
                     newRecord.TimeOut != null &&
                     newRecord.TimeOut <= newRecord.TimeIn)
@@ -37,7 +37,9 @@ namespace tagUMpay
                     return false;
                 }
             }
-            else if (newRecord.Status == "Absent")
+            // Absent and Paid Leave do not have time entries.
+            else if (newRecord.Status == "Absent" ||
+                     newRecord.Status == "Paid Leave")
             {
                 newRecord.TimeIn = null;
                 newRecord.TimeOut = null;
@@ -55,44 +57,17 @@ namespace tagUMpay
 
             if (existingRecord != null)
             {
-                if (newRecord.Status == "Absent")
-                {
-                    existingRecord.Status = "Absent";
-                    existingRecord.TimeIn = null;
-                    existingRecord.TimeOut = null;
-                }
-                else
-                {
-                    existingRecord.Status = "Present";
+                // Replace the existing status and time information.
+                existingRecord.Status = newRecord.Status;
+                existingRecord.TimeIn = newRecord.TimeIn;
+                existingRecord.TimeOut = newRecord.TimeOut;
 
-                    // Only update the time that was submitted.
-                    if (newRecord.TimeIn != null)
-                    {
-                        existingRecord.TimeIn = newRecord.TimeIn;
-                    }
-
-                    if (newRecord.TimeOut != null)
-                    {
-                        existingRecord.TimeOut = newRecord.TimeOut;
-                    }
-
-                    // Validate the combined record.
-                    if (existingRecord.TimeIn != null &&
-                        existingRecord.TimeOut != null &&
-                        existingRecord.TimeOut <= existingRecord.TimeIn)
-                    {
-                        return false;
-                    }
-                }
-            }
-            else
-            {
-                records.Add(newRecord);
+                return true;
             }
 
+            records.Add(newRecord);
             return true;
         }
-
 
         // GET ALL ATTENDANCE RECORDS
         public static List<AttendanceRecord> GetAllRecords()
@@ -137,4 +112,3 @@ namespace tagUMpay
         }
     }
 }
-

@@ -114,33 +114,29 @@ namespace tagUMpay
             AcceptButton = btnLogin;
         }
 
-        private User FindSampleAccount(string username)
+        private User FindAccount(string username)
         {
+            // KEEP THE EXISTING ADMIN ACCOUNT
             if (username == "admin")
             {
                 Admin admin = new Admin();
+
                 admin.UserId = 1;
                 admin.AdminId = 1;
                 admin.Username = "admin";
                 admin.PasswordHash = "admin123";
+
                 return admin;
             }
 
-            if (username == "jdelacruz")
+            // FIND EMPLOYEES FROM TEMPORARY EMPLOYEE STORAGE.
+            // This includes the sample employee and newly added employees.
+            Employee employee =
+                EmployeeManager.GetEmployeeByUsername(username);
+
+            if (employee != null)
             {
-                Employee emp = new Employee();
-                emp.UserId = 2;
-                emp.EmployeeId = 101;
-                emp.Username = "jdelacruz";
-                emp.PasswordHash = "emp123";
-                emp.FirstName = "Juan";
-                emp.MiddleName = "Dela";
-                emp.LastName = "Cruz";
-                emp.NameExtension = "";
-                emp.PositionId = 1;
-                emp.ContactInfo = "0917-555-0101";
-                emp.EmploymentStatus = "Regular";
-                return emp;
+                return employee;
             }
 
             return null;
@@ -150,7 +146,7 @@ namespace tagUMpay
         {
             lblMessage.Text = "";
 
-            User currentUser = FindSampleAccount(txtUsername.Text.Trim());
+            User currentUser = FindAccount(txtUsername.Text.Trim());
 
             if (currentUser == null)
             {

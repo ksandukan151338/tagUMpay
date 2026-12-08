@@ -15,6 +15,8 @@ namespace tagUMpay
 
         public int DaysWorked { get; set; }
 
+        public int DaysPaidLeave { get; set; }
+
         public int DaysAbsent { get; set; }
 
         public decimal OvertimeHours { get; set; }
@@ -26,3 +28,4 @@ namespace tagUMpay
         public decimal GrossPay { get; set; }
     }
 }
+

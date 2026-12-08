@@ -7,7 +7,8 @@ namespace tagUMpay
 {
     public static class PayrollRecordManager
     {
-        // Temporary storage for generated payroll records.
+        // TEMPORARY IN-MEMORY STORAGE.
+        // This list will be replaced with MySQL queries later.
         private static List<PayrollRecord> payrollRecords =
             new List<PayrollRecord>();
 

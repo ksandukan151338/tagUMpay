@@ -10,10 +10,11 @@ namespace tagUMpay
     public partial class AttendanceRecordsForm : Form
     {
         private readonly bool isAdmin;
-
         private readonly Employee currentEmployee;
 
-        private List<Employee> attendanceEmployees = new List<Employee>();
+        private List<Employee> attendanceEmployees =
+            new List<Employee>();
+
         private bool isFilteringRecEmployee = false;
 
         public AttendanceRecordsForm() : this(true, null)
@@ -28,42 +29,47 @@ namespace tagUMpay
         {
             InitializeComponent();
 
-            // Configure searchable employee dropdown
+            this.isAdmin = isAdmin;
+            currentEmployee = employee;
+
             cmbRecEmployee.DropDownStyle = ComboBoxStyle.DropDown;
             cmbRecEmployee.AutoCompleteMode = AutoCompleteMode.None;
             cmbRecEmployee.AutoCompleteSource = AutoCompleteSource.None;
-
             cmbRecEmployee.FormattingEnabled = true;
             cmbRecEmployee.Format += cmbRecEmployee_Format;
             cmbRecEmployee.TextUpdate += cmbRecEmployee_TextUpdate;
 
-            this.isAdmin = isAdmin;
-            currentEmployee = employee;
-
-            // ATTENDANCE ACTION OPTIONS
             cmbStatus.Items.Clear();
-
             cmbStatus.Items.AddRange(new object[]
             {
-               "Time In",
-               "Time Out",
-               "Mark Absent"
+                "Time In",
+                "Time Out",
+                "Mark Absent",
+                "Paid Leave"
             });
 
             cmbStatus.SelectedIndex = 0;
 
-            // Change the label
             lblStatus.Text = "Attendance Action";
+
+            // Start the time picker at the current computer time.
+            dtpTime.Value = DateTime.Now;
+            cmbStatus.SelectedIndexChanged += cmbStatus_SelectedIndexChanged;
+            UpdateTimeInputForAction();
 
             dtpFrom.Value = DateTime.Today.AddDays(-14);
             dtpTo.Value = DateTime.Today;
 
             LoadEmployeeChoices();
 
-            // AUTOMATIC FILTERING
-            cmbEmployee.SelectedIndexChanged += FilterControls_ValueChanged;
-            dtpFrom.ValueChanged += FilterControls_ValueChanged;
-            dtpTo.ValueChanged += FilterControls_ValueChanged;
+            cmbEmployee.SelectedIndexChanged +=
+                FilterControls_ValueChanged;
+
+            dtpFrom.ValueChanged +=
+                FilterControls_ValueChanged;
+
+            dtpTo.ValueChanged +=
+                FilterControls_ValueChanged;
 
             if (!isAdmin)
             {
@@ -75,18 +81,42 @@ namespace tagUMpay
             LoadAttendanceRecords();
         }
 
+        private void cmbStatus_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateTimeInputForAction();
+        }
+
+        private void UpdateTimeInputForAction()
+        {
+            string action = cmbStatus.Text;
+
+            if (action == "Time In")
+            {
+                lblTime.Text = "Time In";
+                dtpTime.Enabled = true;
+            }
+            else if (action == "Time Out")
+            {
+                lblTime.Text = "Time Out";
+                dtpTime.Enabled = true;
+            }
+            else
+            {
+                lblTime.Text = "Time (Not required)";
+                dtpTime.Enabled = false;
+            }
+        }
+
         // LOAD EMPLOYEES INTO THE COMBOBOXES
         private void LoadEmployeeChoices()
         {
             cmbEmployee.Items.Clear();
-
             cmbEmployee.Items.Add("All Employees");
 
             cmbRecEmployee.Items.Clear();
 
-            attendanceEmployees = EmployeeManager.GetAllEmployees();
-
-            cmbRecEmployee.Items.Clear();
+            attendanceEmployees =
+                EmployeeManager.GetAllEmployees();
 
             foreach (Employee employee in attendanceEmployees)
             {
@@ -95,32 +125,29 @@ namespace tagUMpay
             }
 
             if (cmbEmployee.Items.Count > 0)
-            {
                 cmbEmployee.SelectedIndex = 0;
-            }
 
             if (cmbRecEmployee.Items.Count > 0)
-            {
                 cmbRecEmployee.SelectedIndex = 0;
-            }
         }
 
-        // AUTOMATICALLY REFRESH ATTENDANCE WHEN FILTERS CHANGE
-        private void FilterControls_ValueChanged(object sender, EventArgs e)
+        // AUTOMATIC FILTERING
+        private void FilterControls_ValueChanged(
+            object sender, EventArgs e)
         {
             LoadAttendanceRecords();
         }
-
 
         // LOAD ATTENDANCE RECORDS
         private void LoadAttendanceRecords()
         {
             dgvAttendance.Rows.Clear();
 
-            var records = AttendanceRecordManager.GetRecordsByDateRange(
-                dtpFrom.Value.Date,
-                dtpTo.Value.Date
-            );
+            var records =
+                AttendanceRecordManager.GetRecordsByDateRange(
+                    dtpFrom.Value.Date,
+                    dtpTo.Value.Date
+                );
 
             if (!isAdmin && currentEmployee != null)
             {
@@ -148,13 +175,11 @@ namespace tagUMpay
                 string employeeName =
                     emp != null ? emp.FullName : "Unknown Employee";
 
-                string timeIn =
-                    record.TimeIn.HasValue
+                string timeIn = record.TimeIn.HasValue
                     ? record.TimeIn.Value.ToString("hh:mm tt")
                     : "--";
 
-                string timeOut =
-                    record.TimeOut.HasValue
+                string timeOut = record.TimeOut.HasValue
                     ? record.TimeOut.Value.ToString("hh:mm tt")
                     : "--";
 
@@ -173,18 +198,30 @@ namespace tagUMpay
 
         // UPDATE DAYS WORKED AND ABSENCES
         private void UpdateAttendanceSummary(
-            System.Collections.Generic.List<AttendanceRecord> records)
+            List<AttendanceRecord> records)
         {
             int daysWorked = records.Count(record =>
                 record.Status == "Present"
+            );
+
+            int paidLeaveDays = records.Count(record =>
+                record.Status == "Paid Leave"
             );
 
             int daysAbsent = records.Count(record =>
                 record.Status == "Absent"
             );
 
-            lblDaysWorked.Text = "Days Worked: " + daysWorked;
-            lblDaysAbsent.Text = "Total Absences: " + daysAbsent;
+            lblDaysWorked.Text =
+                "Days Worked: " + daysWorked;
+
+            lblDaysAbsent.Text =
+                "Total Absences: " + daysAbsent;
+
+            // Include paid leave in the worked/paid-day summary.
+            // The payroll grid will also show paid leave separately.
+            lblDaysWorked.Text +=
+                " | Paid Leave: " + paidLeaveDays;
         }
 
         // SAVE ATTENDANCE RECORD
@@ -208,16 +245,15 @@ namespace tagUMpay
                     "Please select an employee from the dropdown.",
                     "Invalid Employee",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
+                    MessageBoxIcon.Warning
+                );
 
                 return;
             }
 
             string action = cmbStatus.Text;
-
             DateTime attendanceDate = dtpRecDate.Value.Date;
 
-            // FIND EXISTING RECORD FOR THIS EMPLOYEE AND DATE
             AttendanceRecord existingRecord =
                 AttendanceRecordManager.GetRecordsByEmployee(
                     selectedEmployee.EmployeeId
@@ -250,7 +286,15 @@ namespace tagUMpay
 
                 newRecord.Status = "Present";
 
-                newRecord.TimeIn = attendanceDate.Add(DateTime.Now.TimeOfDay);
+                newRecord.TimeIn =
+                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
+
+                // Preserve an existing Time Out if one is present.
+                if (existingRecord != null &&
+                    existingRecord.Status == "Present")
+                {
+                    newRecord.TimeOut = existingRecord.TimeOut;
+                }
             }
 
             // TIME OUT
@@ -282,9 +326,10 @@ namespace tagUMpay
                     return;
                 }
 
-                DateTime currentTime = attendanceDate.Add(DateTime.Now.TimeOfDay);
+                DateTime selectedTimeOut =
+                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
 
-                if (currentTime <= existingRecord.TimeIn.Value)
+                if (selectedTimeOut <= existingRecord.TimeIn.Value)
                 {
                     MessageBox.Show(
                         "Time Out cannot be earlier than or equal to Time In.",
@@ -297,13 +342,22 @@ namespace tagUMpay
                 }
 
                 newRecord.Status = "Present";
-                newRecord.TimeOut = currentTime;
+
+                // Preserve the existing Time In.
+                newRecord.TimeIn = existingRecord.TimeIn;
+                newRecord.TimeOut = selectedTimeOut;
             }
 
             // MARK ABSENT
             else if (action == "Mark Absent")
             {
                 newRecord.Status = "Absent";
+            }
+
+            // MARK PAID LEAVE
+            else if (action == "Paid Leave")
+            {
+                newRecord.Status = "Paid Leave";
             }
             else
             {
@@ -336,7 +390,7 @@ namespace tagUMpay
             else
             {
                 MessageBox.Show(
-                    "Unable to save attendance. Please try again.",
+                    "Unable to save attendance. Please check the selected times.",
                     "Save Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -358,17 +412,23 @@ namespace tagUMpay
             dtpRecDate.Value = DateTime.Today;
             cmbStatus.SelectedIndex = 0;
 
+            // Reset the time picker to the current time.
+            dtpTime.Value = DateTime.Now;
+            UpdateTimeInputForAction();
         }
 
-        private void cmbRecEmployee_Format(object sender, ListControlConvertEventArgs e)
+        private void cmbRecEmployee_Format(
+            object sender, ListControlConvertEventArgs e)
         {
             if (e.ListItem is Employee employee)
             {
-                e.Value = employee.EmployeeId + " - " + employee.FullName;
+                e.Value =
+                    employee.EmployeeId + " - " + employee.FullName;
             }
         }
 
-        private void cmbRecEmployee_TextUpdate(object sender, EventArgs e)
+        private void cmbRecEmployee_TextUpdate(
+            object sender, EventArgs e)
         {
             if (isFilteringRecEmployee)
                 return;
@@ -376,14 +436,14 @@ namespace tagUMpay
             string searchText = cmbRecEmployee.Text;
             int cursorPosition = cmbRecEmployee.SelectionStart;
 
-            List<Employee> filteredEmployees = attendanceEmployees
-                .Where(employee =>
+            List<Employee> filteredEmployees =
+                attendanceEmployees.Where(employee =>
                     employee.FullName.IndexOf(
                         searchText,
                         StringComparison.OrdinalIgnoreCase) >= 0
                     ||
-                    employee.EmployeeId.ToString().Contains(searchText))
-                .ToList();
+                    employee.EmployeeId.ToString().Contains(searchText)
+                ).ToList();
 
             isFilteringRecEmployee = true;
 
@@ -401,7 +461,8 @@ namespace tagUMpay
 
             cmbRecEmployee.SelectionStart = Math.Min(
                 cursorPosition,
-                cmbRecEmployee.Text.Length);
+                cmbRecEmployee.Text.Length
+            );
 
             cmbRecEmployee.SelectionLength = 0;
 
@@ -412,15 +473,13 @@ namespace tagUMpay
             isFilteringRecEmployee = false;
         }
 
-        private void dtpRecDate_ValueChanged(object sender, EventArgs e)
+        private void dtpRecDate_ValueChanged(
+            object sender, EventArgs e)
         {
-
         }
 
         private void label1_Click(object sender, EventArgs e)
         {
-
         }
     }
-
 }
