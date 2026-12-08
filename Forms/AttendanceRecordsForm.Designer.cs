@@ -261,7 +261,6 @@ namespace tagUMpay
             grpRecord.TabIndex = 2;
             grpRecord.TabStop = false;
             grpRecord.Text = "Record Attendance";
-            grpRecord.Enter += grpRecord_Enter;
             // 
             // lblRecEmployee
             // 
