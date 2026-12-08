@@ -11,10 +11,30 @@ namespace tagUMpay
         // Automatically generates employee IDs
         private static int nextEmployeeId = 102;
 
+        // Add the sample employee when the application starts
+        static EmployeeManager()
+        {
+            Employee sampleEmployee = new Employee
+            {
+                EmployeeId = 101,
+                UserId = 2,
+                Username = "jdelacruz",
+                PasswordHash = "emp123",
+                FirstName = "Juan",
+                MiddleName = "Dela",
+                LastName = "Cruz",
+                NameExtension = "",
+                PositionId = 1,
+                ContactInfo = "0917-555-0101",
+                EmploymentStatus = "Regular"
+            };
+
+            employees.Add(sampleEmployee);
+        }
+
         // ADD EMPLOYEE
         public static bool AddEmployee(Employee employee)
         {
-            // Check if the username already exists
             foreach (Employee emp in employees)
             {
                 if (emp.Username == employee.Username)
@@ -23,14 +43,11 @@ namespace tagUMpay
                 }
             }
 
-            // Generate a new employee ID
             employee.EmployeeId = nextEmployeeId;
             employee.UserId = nextEmployeeId;
 
-            // Increase the ID for the next employee
             nextEmployeeId++;
 
-            // Add the employee to the list
             employees.Add(employee);
 
             return true;
@@ -42,12 +59,26 @@ namespace tagUMpay
             return new List<Employee>(employees);
         }
 
-        // FIND EMPLOYEE
+        // FIND EMPLOYEE BY ID
         public static Employee GetEmployeeById(int employeeId)
         {
             foreach (Employee emp in employees)
             {
                 if (emp.EmployeeId == employeeId)
+                {
+                    return emp;
+                }
+            }
+
+            return null;
+        }
+
+        // FIND EMPLOYEE BY USERNAME
+        public static Employee GetEmployeeByUsername(string username)
+        {
+            foreach (Employee emp in employees)
+            {
+                if (emp.Username == username)
                 {
                     return emp;
                 }
@@ -73,7 +104,6 @@ namespace tagUMpay
                         }
                     }
 
-                    // Update employee information
                     emp.FirstName = updatedEmployee.FirstName;
                     emp.MiddleName = updatedEmployee.MiddleName;
                     emp.LastName = updatedEmployee.LastName;
@@ -99,6 +129,12 @@ namespace tagUMpay
         // DELETE EMPLOYEE
         public static bool DeleteEmployee(int employeeId)
         {
+            // Protect the sample employee account
+            if (employeeId == 101)
+            {
+                return false;
+            }
+
             Employee employee = GetEmployeeById(employeeId);
 
             if (employee != null)
@@ -111,4 +147,3 @@ namespace tagUMpay
         }
     }
 }
-

@@ -1,23 +1,69 @@
+
+
 using System;
+using System.Linq;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 namespace tagUMpay
 {
     public partial class AttendanceRecordsForm : Form
     {
-        // Admin sees everything. Employee view hides the employee picker and the record box
-        // (employees can only view their own records).
         private readonly bool isAdmin;
 
-        public AttendanceRecordsForm() : this(true) { }
+        private readonly Employee currentEmployee;
 
-        public AttendanceRecordsForm(bool isAdmin)
+        private List<Employee> attendanceEmployees = new List<Employee>();
+        private bool isFilteringRecEmployee = false;
+
+        public AttendanceRecordsForm() : this(true, null)
+        {
+        }
+
+        public AttendanceRecordsForm(bool isAdmin) : this(isAdmin, null)
+        {
+        }
+
+        public AttendanceRecordsForm(bool isAdmin, Employee employee)
         {
             InitializeComponent();
+
+            // Configure searchable employee dropdown
+            cmbRecEmployee.DropDownStyle = ComboBoxStyle.DropDown;
+            cmbRecEmployee.AutoCompleteMode = AutoCompleteMode.None;
+            cmbRecEmployee.AutoCompleteSource = AutoCompleteSource.None;
+
+            cmbRecEmployee.FormattingEnabled = true;
+            cmbRecEmployee.Format += cmbRecEmployee_Format;
+            cmbRecEmployee.TextUpdate += cmbRecEmployee_TextUpdate;
+
             this.isAdmin = isAdmin;
+            currentEmployee = employee;
+
+            // ATTENDANCE ACTION OPTIONS
+            cmbStatus.Items.Clear();
+
+            cmbStatus.Items.AddRange(new object[]
+            {
+               "Time In",
+               "Time Out",
+               "Mark Absent"
+            });
 
             cmbStatus.SelectedIndex = 0;
+
+            // Change the label
+            lblStatus.Text = "Attendance Action";
+
             dtpFrom.Value = DateTime.Today.AddDays(-14);
+            dtpTo.Value = DateTime.Today;
+
+            LoadEmployeeChoices();
+
+            // AUTOMATIC FILTERING
+            cmbEmployee.SelectedIndexChanged += FilterControls_ValueChanged;
+            dtpFrom.ValueChanged += FilterControls_ValueChanged;
+            dtpTo.ValueChanged += FilterControls_ValueChanged;
 
             if (!isAdmin)
             {
@@ -26,35 +72,355 @@ namespace tagUMpay
                 cmbEmployee.Visible = false;
             }
 
-            LoadPreviewRows(); // TODO: remove once the database is connected
+            LoadAttendanceRecords();
         }
 
-        private void btnSearch_Click(object sender, EventArgs e)
+        // LOAD EMPLOYEES INTO THE COMBOBOXES
+        private void LoadEmployeeChoices()
         {
-            // TODO: fetch attendance records for the selected employee and date range,
-            // fill dgvAttendance, then update the summary labels.
+            cmbEmployee.Items.Clear();
+
+            cmbEmployee.Items.Add("All Employees");
+
+            cmbRecEmployee.Items.Clear();
+
+            attendanceEmployees = EmployeeManager.GetAllEmployees();
+
+            cmbRecEmployee.Items.Clear();
+
+            foreach (Employee employee in attendanceEmployees)
+            {
+                cmbEmployee.Items.Add(employee);
+                cmbRecEmployee.Items.Add(employee);
+            }
+
+            if (cmbEmployee.Items.Count > 0)
+            {
+                cmbEmployee.SelectedIndex = 0;
+            }
+
+            if (cmbRecEmployee.Items.Count > 0)
+            {
+                cmbRecEmployee.SelectedIndex = 0;
+            }
         }
 
+        // AUTOMATICALLY REFRESH ATTENDANCE WHEN FILTERS CHANGE
+        private void FilterControls_ValueChanged(object sender, EventArgs e)
+        {
+            LoadAttendanceRecords();
+        }
+
+
+        // LOAD ATTENDANCE RECORDS
+        private void LoadAttendanceRecords()
+        {
+            dgvAttendance.Rows.Clear();
+
+            var records = AttendanceRecordManager.GetRecordsByDateRange(
+                dtpFrom.Value.Date,
+                dtpTo.Value.Date
+            );
+
+            if (!isAdmin && currentEmployee != null)
+            {
+                records = records.FindAll(record =>
+                    record.EmployeeId == currentEmployee.EmployeeId
+                );
+            }
+            else if (isAdmin &&
+                     cmbEmployee.SelectedItem is Employee selectedEmployee)
+            {
+                records = records.FindAll(record =>
+                    record.EmployeeId == selectedEmployee.EmployeeId
+                );
+            }
+
+            records = records
+                .OrderBy(record => record.AttendanceDate)
+                .ToList();
+
+            foreach (AttendanceRecord record in records)
+            {
+                Employee emp =
+                    EmployeeManager.GetEmployeeById(record.EmployeeId);
+
+                string employeeName =
+                    emp != null ? emp.FullName : "Unknown Employee";
+
+                string timeIn =
+                    record.TimeIn.HasValue
+                    ? record.TimeIn.Value.ToString("hh:mm tt")
+                    : "--";
+
+                string timeOut =
+                    record.TimeOut.HasValue
+                    ? record.TimeOut.Value.ToString("hh:mm tt")
+                    : "--";
+
+                dgvAttendance.Rows.Add(
+                    record.AttendanceDate.ToString("yyyy-MM-dd"),
+                    employeeName,
+                    timeIn,
+                    timeOut,
+                    record.OvertimeHours.ToString("0.00"),
+                    record.Status
+                );
+            }
+
+            UpdateAttendanceSummary(records);
+        }
+
+        // UPDATE DAYS WORKED AND ABSENCES
+        private void UpdateAttendanceSummary(
+            System.Collections.Generic.List<AttendanceRecord> records)
+        {
+            int daysWorked = records.Count(record =>
+                record.Status == "Present"
+            );
+
+            int daysAbsent = records.Count(record =>
+                record.Status == "Absent"
+            );
+
+            lblDaysWorked.Text = "Days Worked: " + daysWorked;
+            lblDaysAbsent.Text = "Total Absences: " + daysAbsent;
+        }
+
+        // SAVE ATTENDANCE RECORD
         private void btnSave_Click(object sender, EventArgs e)
         {
-            // TODO: validate input and save the attendance record (Present / Absent).
+            if (!isAdmin)
+            {
+                MessageBox.Show(
+                    "You are not authorized to record attendance.",
+                    "Access Denied",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            if (!(cmbRecEmployee.SelectedItem is Employee selectedEmployee))
+            {
+                MessageBox.Show(
+                    "Please select an employee from the dropdown.",
+                    "Invalid Employee",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            string action = cmbStatus.Text;
+
+            DateTime attendanceDate = dtpRecDate.Value.Date;
+
+            // FIND EXISTING RECORD FOR THIS EMPLOYEE AND DATE
+            AttendanceRecord existingRecord =
+                AttendanceRecordManager.GetRecordsByEmployee(
+                    selectedEmployee.EmployeeId
+                ).Find(record =>
+                    record.AttendanceDate.Date == attendanceDate
+                );
+
+            AttendanceRecord newRecord = new AttendanceRecord
+            {
+                EmployeeId = selectedEmployee.EmployeeId,
+                AttendanceDate = attendanceDate
+            };
+
+            // TIME IN
+            if (action == "Time In")
+            {
+                if (existingRecord != null &&
+                    existingRecord.Status == "Present" &&
+                    existingRecord.TimeIn != null)
+                {
+                    MessageBox.Show(
+                        "This employee already has a Time In record for this date.",
+                        "Duplicate Time In",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                newRecord.Status = "Present";
+
+                newRecord.TimeIn = attendanceDate.Add(DateTime.Now.TimeOfDay);
+            }
+
+            // TIME OUT
+            else if (action == "Time Out")
+            {
+                if (existingRecord == null ||
+                    existingRecord.Status != "Present" ||
+                    existingRecord.TimeIn == null)
+                {
+                    MessageBox.Show(
+                        "The employee must have a Time In record before recording Time Out.",
+                        "Missing Time In",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                if (existingRecord.TimeOut != null)
+                {
+                    MessageBox.Show(
+                        "This employee already has a Time Out record for this date.",
+                        "Duplicate Time Out",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                DateTime currentTime = attendanceDate.Add(DateTime.Now.TimeOfDay);
+
+                if (currentTime <= existingRecord.TimeIn.Value)
+                {
+                    MessageBox.Show(
+                        "Time Out cannot be earlier than or equal to Time In.",
+                        "Invalid Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                newRecord.Status = "Present";
+                newRecord.TimeOut = currentTime;
+            }
+
+            // MARK ABSENT
+            else if (action == "Mark Absent")
+            {
+                newRecord.Status = "Absent";
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Please select a valid attendance action.",
+                    "Invalid Action",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            bool result =
+                AttendanceRecordManager.SaveRecord(newRecord);
+
+            if (result)
+            {
+                MessageBox.Show(
+                    action + " successfully recorded for " +
+                    selectedEmployee.FullName + ".",
+                    "Attendance Saved",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+
+                LoadAttendanceRecords();
+                ClearRecordFields();
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Unable to save attendance. Please try again.",
+                    "Save Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
 
+        // CLEAR RECORD INPUTS
         private void btnClear_Click(object sender, EventArgs e)
         {
-            cmbRecEmployee.SelectedIndex = -1;
-            dtpRecDate.Value = DateTime.Today;
-            cmbStatus.SelectedIndex = 0;
+            ClearRecordFields();
         }
 
-        // Dummy rows so you can see the layout. Safe to delete.
-        private void LoadPreviewRows()
+        private void ClearRecordFields()
         {
-            dgvAttendance.Rows.Add("2026-11-23", "Juan Dela Cruz", "08:00", "17:00", "0.0", "Present");
-            dgvAttendance.Rows.Add("2026-11-24", "Juan Dela Cruz", "08:00", "19:00", "2.0", "Present");
-            dgvAttendance.Rows.Add("2026-11-25", "Juan Dela Cruz", "--", "--", "0.0", "Absent");
-            lblDaysWorked.Text = "Days Worked: 2";
-            lblDaysAbsent.Text = "Total Absences: 1";
+            if (cmbRecEmployee.Items.Count > 0)
+                cmbRecEmployee.SelectedIndex = 0;
+
+            dtpRecDate.Value = DateTime.Today;
+            cmbStatus.SelectedIndex = 0;
+
+        }
+
+        private void cmbRecEmployee_Format(object sender, ListControlConvertEventArgs e)
+        {
+            if (e.ListItem is Employee employee)
+            {
+                e.Value = employee.EmployeeId + " - " + employee.FullName;
+            }
+        }
+
+        private void cmbRecEmployee_TextUpdate(object sender, EventArgs e)
+        {
+            if (isFilteringRecEmployee)
+                return;
+
+            string searchText = cmbRecEmployee.Text;
+            int cursorPosition = cmbRecEmployee.SelectionStart;
+
+            List<Employee> filteredEmployees = attendanceEmployees
+                .Where(employee =>
+                    employee.FullName.IndexOf(
+                        searchText,
+                        StringComparison.OrdinalIgnoreCase) >= 0
+                    ||
+                    employee.EmployeeId.ToString().Contains(searchText))
+                .ToList();
+
+            isFilteringRecEmployee = true;
+
+            cmbRecEmployee.BeginUpdate();
+            cmbRecEmployee.Items.Clear();
+
+            foreach (Employee employee in filteredEmployees)
+            {
+                cmbRecEmployee.Items.Add(employee);
+            }
+
+            cmbRecEmployee.EndUpdate();
+
+            cmbRecEmployee.Text = searchText;
+
+            cmbRecEmployee.SelectionStart = Math.Min(
+                cursorPosition,
+                cmbRecEmployee.Text.Length);
+
+            cmbRecEmployee.SelectionLength = 0;
+
+            cmbRecEmployee.DroppedDown =
+                !string.IsNullOrWhiteSpace(searchText) &&
+                filteredEmployees.Count > 0;
+
+            isFilteringRecEmployee = false;
+        }
+
+        private void dtpRecDate_ValueChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+
         }
     }
+
 }
