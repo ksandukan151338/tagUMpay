@@ -29,6 +29,8 @@ namespace tagUMpay
         private System.Windows.Forms.DateTimePicker dtpRecDate;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.ComboBox cmbStatus;
+        private System.Windows.Forms.Label lblTime;
+        private System.Windows.Forms.DateTimePicker dtpTime;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnClear;
 
@@ -67,6 +69,8 @@ namespace tagUMpay
             dtpRecDate = new DateTimePicker();
             lblStatus = new Label();
             cmbStatus = new ComboBox();
+            lblTime = new Label();
+            dtpTime = new DateTimePicker();
             btnSave = new Button();
             btnClear = new Button();
             pnlFilter.SuspendLayout();
@@ -235,7 +239,7 @@ namespace tagUMpay
             // 
             lblDaysAbsent.AutoSize = true;
             lblDaysAbsent.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblDaysAbsent.Location = new Point(250, 12);
+            lblDaysAbsent.Location = new Point(360, 12);
             lblDaysAbsent.Margin = new Padding(4, 0, 4, 0);
             lblDaysAbsent.Name = "lblDaysAbsent";
             lblDaysAbsent.Size = new Size(176, 28);
@@ -250,14 +254,16 @@ namespace tagUMpay
             grpRecord.Controls.Add(dtpRecDate);
             grpRecord.Controls.Add(lblStatus);
             grpRecord.Controls.Add(cmbStatus);
+            grpRecord.Controls.Add(lblTime);
+            grpRecord.Controls.Add(dtpTime);
             grpRecord.Controls.Add(btnSave);
             grpRecord.Controls.Add(btnClear);
             grpRecord.Dock = DockStyle.Bottom;
-            grpRecord.Location = new Point(0, 525);
+            grpRecord.Location = new Point(0, 470);
             grpRecord.Margin = new Padding(4);
             grpRecord.Name = "grpRecord";
             grpRecord.Padding = new Padding(4);
-            grpRecord.Size = new Size(975, 125);
+            grpRecord.Size = new Size(975, 180);
             grpRecord.TabIndex = 2;
             grpRecord.TabStop = false;
             grpRecord.Text = "Record Attendance";
@@ -308,7 +314,7 @@ namespace tagUMpay
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new Size(60, 25);
             lblStatus.TabIndex = 4;
-            lblStatus.Text = "Status";
+            lblStatus.Text = "Attendance Action";
             // 
             // cmbStatus
             // 
@@ -319,10 +325,24 @@ namespace tagUMpay
             cmbStatus.Name = "cmbStatus";
             cmbStatus.Size = new Size(149, 33);
             cmbStatus.TabIndex = 5;
+            //
+            // TIME
+            //
+            lblTime.AutoSize = true;
+            lblTime.Location = new Point(19, 110);
+            lblTime.Name = "lblTime";
+            lblTime.Text = "Time In";
+
+            dtpTime.Format = DateTimePickerFormat.Custom;
+            dtpTime.CustomFormat = "hh:mm tt";
+            dtpTime.ShowUpDown = true;
+            dtpTime.Location = new Point(19, 135);
+            dtpTime.Name = "dtpTime";
+            dtpTime.Size = new Size(150, 31);
             // 
             // btnSave
             // 
-            btnSave.Location = new Point(656, 59);
+            btnSave.Location = new Point(656, 125);
             btnSave.Margin = new Padding(4);
             btnSave.Name = "btnSave";
             btnSave.Size = new Size(125, 40);
@@ -333,7 +353,7 @@ namespace tagUMpay
             // 
             // btnClear
             // 
-            btnClear.Location = new Point(794, 59);
+            btnClear.Location = new Point(794, 125);
             btnClear.Margin = new Padding(4);
             btnClear.Name = "btnClear";
             btnClear.Size = new Size(125, 40);

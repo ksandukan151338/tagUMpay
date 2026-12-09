@@ -95,12 +95,14 @@ namespace tagUMpay
                 attendanceForm.ShowDialog();
             }
         }
-
         public void viewPayroll()
         {
-            using (PayrollRecordsForm payrollForm = new PayrollRecordsForm(false))
+            using (PayrollRecordsForm payrollForm =
+                new PayrollRecordsForm(false, this))
             {
-                payrollForm.Text = "tagUMpay - My Payroll (" + FullName + ")";
+                payrollForm.Text =
+                    "tagUMpay - My Payroll (" + FullName + ")";
+
                 payrollForm.ShowDialog();
             }
         }
