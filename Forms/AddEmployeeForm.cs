@@ -20,7 +20,6 @@ namespace tagUMpay
 
         private ComboBox cmbStatus;
 
-        private CheckBox chkShowPassword;
 
         private Button btnSave;
         private Button btnCancel;
@@ -157,58 +156,41 @@ namespace tagUMpay
             AddRequiredLabel("Username", 30, 605);
             txtUsername = AddTextBox(30, 630);
 
-            // Password
+            // Password with embedded Eye toggle button
             AddRequiredLabel("Password", 30, 670);
-
-            txtPassword = AddTextBox(30, 695);
-            txtPassword.UseSystemPasswordChar = true;
-
-            // Show/Hide Password Checkbox
-            chkShowPassword = new CheckBox
-            {
-                Text = "Show Password",
-                Location = new Point(30, 725),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9),
-                ForeColor = Color.DimGray
-            };
-
-            chkShowPassword.CheckedChanged += (s, e) =>
-            {
-                txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
-            };
-
-            pnlContent.Controls.Add(chkShowPassword);
+            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
+                pnlContent,
+                new Point(30, 695),
+                360,
+                new Font("Segoe UI", 10)
+            );
 
             // Save Button
             btnSave = new Button
             {
                 Text = "SAVE EMPLOYEE",
-                Location = new Point(30, 765),
+                Location = new Point(30, 740),
                 Size = new Size(175, 40),
                 BackColor = Color.FromArgb(122, 28, 28),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat
             };
-
             btnSave.Click += BtnSave_Click;
 
             // Cancel Button
             btnCancel = new Button
             {
                 Text = "CANCEL",
-                Location = new Point(215, 765),
+                Location = new Point(215, 740),
                 Size = new Size(175, 40),
                 BackColor = Color.LightGray,
                 FlatStyle = FlatStyle.Flat
             };
-
             btnCancel.Click += (s, e) => Close();
 
             pnlContent.Controls.Add(btnSave);
             pnlContent.Controls.Add(btnCancel);
-
-            pnlContent.AutoScrollMinSize = new Size(0, 820);
+            pnlContent.AutoScrollMinSize = new Size(0, 795);
         }
 
         // Creates a regular label for optional fields
