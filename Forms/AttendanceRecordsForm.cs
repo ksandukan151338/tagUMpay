@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Forms;
+using System.Drawing;
 
 namespace tagUMpay
 {
@@ -76,7 +77,20 @@ namespace tagUMpay
                 grpRecord.Visible = false;
                 lblEmployee.Visible = false;
                 cmbEmployee.Visible = false;
+
+                // Reposition the From and To date filters to the left side
+                lblFrom.Location = new System.Drawing.Point(19, 12);
+                dtpFrom.Location = new System.Drawing.Point(19, lblFrom.Bottom + 6);
+                lblTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, 12);
+                dtpTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, lblTo.Bottom + 6);
+
+                // Default the range to the full current month
+                dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+                dtpTo.Value = DateTime.Today;
             }
+
+            // Dynamically adjust pnlFilter height so dgvAttendance never overlaps the DateTimePickers
+            pnlFilter.Height = dtpFrom.Bottom + 16;
 
             LoadAttendanceRecords();
         }

@@ -1,5 +1,3 @@
-
-
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -35,7 +33,6 @@ namespace tagUMpay
             Employee currentEmployee)
         {
             InitializeComponent();
-
             this.isAdmin = isAdmin;
             this.currentEmployee = currentEmployee;
 
@@ -43,38 +40,43 @@ namespace tagUMpay
             lblPeriodType = new Label
             {
                 Text = "Payroll Period Type:",
-                AutoSize = true,
-                Location = new Point(15, 75)
+                AutoSize = true
             };
 
             cmbPeriodType = new ComboBox
             {
-                Location = new Point(150, 70),
-                Size = new Size(220, 28),
+                Size = new Size(210, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
 
-            cmbPeriodType.Items.AddRange(new object[]
+            if (isAdmin)
             {
-                "Custom",
-                "1st - 15th",
-                "16th - End of Month"
-            });
-
-            cmbPeriodType.SelectedIndex = 0;
+                cmbPeriodType.Items.AddRange(new object[]
+                {
+                    "Custom",
+                    "1st - 15th",
+                    "16th - End of Month"
+                });
+            }
+            else
+            {
+                cmbPeriodType.Items.AddRange(new object[]
+                {
+                    "All Periods",
+                    "Custom",
+                    "1st - 15th",
+                    "16th - End of Month"
+                });
+            }
 
             pnlPeriod.Controls.Add(lblPeriodType);
             pnlPeriod.Controls.Add(cmbPeriodType);
-
-            cmbPeriodType.SelectedIndexChanged +=
-                cmbPeriodType_SelectedIndexChanged;
 
             // CREATE MONTH SELECTION CONTROLS
             lblPeriodMonth = new Label
             {
                 Text = "Month:",
                 AutoSize = true,
-                Location = new Point(395, 75),
                 Visible = false
             };
 
@@ -83,36 +85,70 @@ namespace tagUMpay
                 Format = DateTimePickerFormat.Custom,
                 CustomFormat = "MMMM yyyy",
                 ShowUpDown = false,
-                Location = new Point(455, 70),
-                Size = new Size(150, 28),
+                Size = new Size(165, 28),
                 Value = DateTime.Today,
                 Visible = false
             };
 
-            // ADD THE MONTH CONTROLS TO THE PERIOD PANEL
             pnlPeriod.Controls.Add(lblPeriodMonth);
             pnlPeriod.Controls.Add(dtpPeriodMonth);
 
-            // EVENT WHEN THE SELECTED MONTH CHANGES
-            dtpPeriodMonth.ValueChanged +=
-                dtpPeriodMonth_ValueChanged;
-
             dtpFrom.Value =
                 new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-
             dtpTo.Value = DateTime.Today;
+
+            dgvPayroll.AllowUserToAddRows = false;
+            dgvPayroll.ReadOnly = true;
+            dgvPayroll.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPayroll.MultiSelect = false;
+
+            btnClose.Visible = true;
+            btnClose.BringToFront();
 
             if (isAdmin)
             {
                 LoadEmployeeChoices();
+
+                // Top row spacing for Admin
+                lblEmployee.Location = new Point(15, 12);
+                cmbEmployee.Location = new Point(15, lblEmployee.Bottom + 5);
+
+                lblFrom.Location = new Point(cmbEmployee.Right + 15, 12);
+                dtpFrom.Location = new Point(cmbEmployee.Right + 15, lblFrom.Bottom + 5);
+
+                lblTo.Location = new Point(dtpFrom.Right + 15, 12);
+                dtpTo.Location = new Point(dtpFrom.Right + 15, lblTo.Bottom + 5);
+
+                btnGenerate.Location = new Point(dtpTo.Right + 18, dtpTo.Top - 2);
+                btnView.Location = new Point(btnGenerate.Right + 10, dtpTo.Top - 2);
+
+                // Second row spacing for Admin
+                int row2Top = cmbEmployee.Bottom + 14;
+                lblPeriodType.Location = new Point(15, row2Top + 4);
+                cmbPeriodType.Location = new Point(lblPeriodType.Right + 10, row2Top);
+
+                lblPeriodMonth.Location = new Point(cmbPeriodType.Right + 20, row2Top + 4);
+                dtpPeriodMonth.Location = new Point(lblPeriodMonth.Right + 10, row2Top);
+
+                pnlPeriod.Height = cmbPeriodType.Bottom + 16;
+
+                cmbPeriodType.SelectedIndex = 0;
+                cmbPeriodType.SelectedIndexChanged += cmbPeriodType_SelectedIndexChanged;
+                dtpPeriodMonth.ValueChanged += dtpPeriodMonth_ValueChanged;
+
+                btnSavePayroll.Visible = true;
+                btnSavePayroll.Enabled = false;
+                btnSavePayroll.BringToFront();
+                ClearPayrollTable();
             }
             else
             {
+                // Hide Admin-only controls (including the manual Filter button)
                 lblEmployee.Visible = false;
                 cmbEmployee.Visible = false;
-
                 btnGenerate.Visible = false;
                 btnSavePayroll.Visible = false;
+                btnView.Visible = false;
 
                 if (currentEmployee == null)
                 {
@@ -122,30 +158,35 @@ namespace tagUMpay
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
                     );
-
                     Close();
                     return;
                 }
+
+                // Clean 2-row layout for Employee with zero overlaps
+                lblFrom.Location = new Point(15, 12);
+                dtpFrom.Location = new Point(15, lblFrom.Bottom + 5);
+
+                lblTo.Location = new Point(dtpFrom.Right + 20, 12);
+                dtpTo.Location = new Point(dtpFrom.Right + 20, lblTo.Bottom + 5);
+
+                int row2Top = dtpFrom.Bottom + 14;
+                lblPeriodType.Location = new Point(15, row2Top + 4);
+                cmbPeriodType.Location = new Point(lblPeriodType.Right + 10, row2Top);
+
+                lblPeriodMonth.Location = new Point(cmbPeriodType.Right + 20, row2Top + 4);
+                dtpPeriodMonth.Location = new Point(lblPeriodMonth.Right + 10, row2Top);
+
+                pnlPeriod.Height = cmbPeriodType.Bottom + 16;
+
+                // Default to "All Periods" and hook up automatic filtering
+                cmbPeriodType.SelectedIndex = 0;
+                cmbPeriodType.SelectedIndexChanged += cmbPeriodType_SelectedIndexChanged;
+                dtpPeriodMonth.ValueChanged += dtpPeriodMonth_ValueChanged;
+                dtpFrom.ValueChanged += EmployeeDateFilter_ValueChanged;
+                dtpTo.ValueChanged += EmployeeDateFilter_ValueChanged;
+
+                ApplyEmployeePayrollFilter();
             }
-            // SHOW SAVE PAYROLL BUTTON FOR ADMIN
-            if (isAdmin)
-            {
-                btnSavePayroll.Visible = true;
-                btnSavePayroll.Enabled = false;
-                btnSavePayroll.BringToFront();
-            }
-
-            btnClose.Visible = true;
-            btnClose.BringToFront();
-
-            dgvPayroll.AllowUserToAddRows = false;
-            dgvPayroll.ReadOnly = true;
-            dgvPayroll.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-            dgvPayroll.MultiSelect = false;
-
-            ClearPayrollTable();
-            btnSavePayroll.Enabled = false;
         }
 
         // LOAD EMPLOYEES INTO THE DROPDOWN
@@ -169,8 +210,16 @@ namespace tagUMpay
             cmbEmployee.DisplayMember = "FullName";
             cmbEmployee.ValueMember = "EmployeeId";
             cmbEmployee.DataSource = employeeChoices;
-
             cmbEmployee.SelectedIndex = 0;
+        }
+
+        // AUTOMATIC FILTER WHEN EMPLOYEE CHANGES FROM OR TO DATE PICKERS
+        private void EmployeeDateFilter_ValueChanged(object sender, EventArgs e)
+        {
+            if (!isAdmin && cmbPeriodType.SelectedItem?.ToString() == "Custom")
+            {
+                ApplyEmployeePayrollFilter();
+            }
         }
 
         // PAYROLL PERIOD SELECTION
@@ -183,28 +232,37 @@ namespace tagUMpay
             string selectedPeriod =
                 cmbPeriodType.SelectedItem.ToString();
 
-            if (selectedPeriod == "Custom")
+            if (selectedPeriod == "All Periods")
             {
-                // Allow the admin to manually select the dates.
-                dtpFrom.Enabled = true;
-                dtpTo.Enabled = true;
-
-                // Hide the month picker.
+                dtpFrom.Enabled = false;
+                dtpTo.Enabled = false;
                 lblPeriodMonth.Visible = false;
                 dtpPeriodMonth.Visible = false;
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
+            }
+            else if (selectedPeriod == "Custom")
+            {
+                dtpFrom.Enabled = true;
+                dtpTo.Enabled = true;
+                lblPeriodMonth.Visible = false;
+                dtpPeriodMonth.Visible = false;
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
             }
             else
             {
-                // Preset periods automatically set the dates.
                 dtpFrom.Enabled = false;
                 dtpTo.Enabled = false;
-
-                // Show the month picker.
                 lblPeriodMonth.Visible = true;
                 dtpPeriodMonth.Visible = true;
 
-                // Calculate the selected payroll period.
                 SetStandardPayrollPeriod();
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
             }
         }
 
@@ -215,11 +273,9 @@ namespace tagUMpay
                 return;
 
             DateTime selectedMonth = dtpPeriodMonth.Value;
-
             string selectedPeriod =
                 cmbPeriodType.SelectedItem.ToString();
 
-            // FIRST HALF: 1ST TO 15TH
             if (selectedPeriod == "1st - 15th")
             {
                 dtpFrom.Value = new DateTime(
@@ -227,15 +283,12 @@ namespace tagUMpay
                     selectedMonth.Month,
                     1
                 );
-
                 dtpTo.Value = new DateTime(
                     selectedMonth.Year,
                     selectedMonth.Month,
                     15
                 );
             }
-
-            // SECOND HALF: 16TH TO LAST DAY
             else if (selectedPeriod == "16th - End of Month")
             {
                 dtpFrom.Value = new DateTime(
@@ -243,7 +296,6 @@ namespace tagUMpay
                     selectedMonth.Month,
                     16
                 );
-
                 dtpTo.Value = new DateTime(
                     selectedMonth.Year,
                     selectedMonth.Month,
@@ -255,18 +307,56 @@ namespace tagUMpay
             }
         }
 
-        // UPDATE PAYROLL DATES WHEN THE SELECTED MONTH CHANGES
+        // UPDATE PAYROLL DATES AND AUTO-FILTER WHEN MONTH CHANGES
         private void dtpPeriodMonth_ValueChanged(
             object sender, EventArgs e)
         {
             SetStandardPayrollPeriod();
+
+            if (!isAdmin)
+            {
+                ApplyEmployeePayrollFilter();
+            }
+        }
+
+        // AUTOMATICALLY FILTER AND DISPLAY EMPLOYEE PAYROLL
+        private void ApplyEmployeePayrollFilter()
+        {
+            if (isAdmin || currentEmployee == null)
+                return;
+
+            ClearPayrollTable();
+
+            List<PayrollRecord> savedRecords =
+                PayrollRecordManager.GetRecordsByEmployee(
+                    currentEmployee.EmployeeId
+                );
+
+            string selectedPeriod =
+                cmbPeriodType.SelectedItem?.ToString() ?? "All Periods";
+
+            if (selectedPeriod != "All Periods")
+            {
+                if (dtpFrom.Value.Date <= dtpTo.Value.Date)
+                {
+                    savedRecords.RemoveAll(record =>
+                        record.PeriodTo.Date < dtpFrom.Value.Date ||
+                        record.PeriodFrom.Date > dtpTo.Value.Date
+                    );
+                }
+                else
+                {
+                    savedRecords.Clear();
+                }
+            }
+
+            DisplayPayrollRecords(savedRecords);
         }
 
         // CLEAR THE PAYROLL TABLE
         private void ClearPayrollTable()
         {
             dgvPayroll.Rows.Clear();
-
             lblTotalGross.Text =
                 "Total Gross Pay: ₱0.00";
         }
@@ -285,7 +375,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
-
                 return;
             }
 
@@ -297,7 +386,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
-
                 return;
             }
 
@@ -320,7 +408,6 @@ namespace tagUMpay
             decimal totalGrossPay = 0m;
             int employeesWithoutPosition = 0;
 
-            // Get attendance records for the selected date range.
             List<AttendanceRecord> attendanceRecords =
                 AttendanceRecordManager.GetRecordsByDateRange(
                     dtpFrom.Value.Date,
@@ -343,7 +430,6 @@ namespace tagUMpay
                 int daysWorked = 0;
                 int daysPaidLeave = 0;
                 int daysAbsent = 0;
-
                 decimal overtimeHours = 0m;
 
                 foreach (AttendanceRecord attendance in attendanceRecords)
@@ -354,7 +440,6 @@ namespace tagUMpay
                     if (attendance.Status == "Present")
                     {
                         daysWorked++;
-
                         overtimeHours +=
                             attendance.OvertimeHours;
                     }
@@ -368,16 +453,12 @@ namespace tagUMpay
                     }
                 }
 
-                // Present days and Paid Leave days are paid.
                 int totalPaidDays =
                     daysWorked + daysPaidLeave;
-
                 decimal basicPay =
                     totalPaidDays * position.DailyRate;
-
                 decimal overtimePay =
                     overtimeHours * position.OvertimeRate;
-
                 decimal grossPay =
                     basicPay + overtimePay;
 
@@ -385,16 +466,12 @@ namespace tagUMpay
                 {
                     EmployeeId = employee.EmployeeId,
                     EmployeeName = employee.FullName,
-
                     PeriodFrom = dtpFrom.Value.Date,
                     PeriodTo = dtpTo.Value.Date,
-
                     DaysWorked = daysWorked,
                     DaysPaidLeave = daysPaidLeave,
                     DaysAbsent = daysAbsent,
-
                     OvertimeHours = overtimeHours,
-
                     BasicPay = basicPay,
                     OvertimePay = overtimePay,
                     GrossPay = grossPay
@@ -406,7 +483,6 @@ namespace tagUMpay
                     payroll.PeriodFrom.ToString("MMM d") +
                     " - " +
                     payroll.PeriodTo.ToString("MMM d, yyyy"),
-
                     payroll.EmployeeName,
                     payroll.DaysWorked,
                     payroll.DaysPaidLeave,
@@ -432,7 +508,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );
-
                 return;
             }
 
@@ -457,7 +532,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );
-
                 return;
             }
 
@@ -483,7 +557,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
-
                 return;
             }
 
@@ -503,7 +576,6 @@ namespace tagUMpay
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
                     );
-
                     return;
                 }
 
@@ -530,7 +602,6 @@ namespace tagUMpay
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
                     );
-
                     return;
                 }
 
@@ -540,8 +611,8 @@ namespace tagUMpay
                     );
 
                 savedRecords.RemoveAll(record =>
-                    record.PeriodFrom.Date != dtpFrom.Value.Date ||
-                    record.PeriodTo.Date != dtpTo.Value.Date
+                    record.PeriodTo.Date < dtpFrom.Value.Date ||
+                    record.PeriodFrom.Date > dtpTo.Value.Date
                 );
             }
 
@@ -570,7 +641,6 @@ namespace tagUMpay
                     payroll.PeriodFrom.ToString("MMM d") +
                     " - " +
                     payroll.PeriodTo.ToString("MMM d, yyyy"),
-
                     payroll.EmployeeName,
                     payroll.DaysWorked,
                     payroll.DaysPaidLeave,
@@ -603,7 +673,6 @@ namespace tagUMpay
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
-
                 return;
             }
 
