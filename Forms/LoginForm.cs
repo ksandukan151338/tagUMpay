@@ -76,13 +76,12 @@ namespace tagUMpay
                 AutoSize = true
             };
 
-            txtPassword = new TextBox
-            {
-                Location = new Point(40, 174),
-                Width = 300,
-                Font = new Font("Segoe UI", 10),
-                UseSystemPasswordChar = true
-            };
+            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
+                this,
+                new Point(40, 174),
+                300,
+                new Font("Segoe UI", 10)
+            );
 
             lblMessage = new Label
             {
@@ -107,7 +106,6 @@ namespace tagUMpay
             Controls.Add(lblUser);
             Controls.Add(txtUsername);
             Controls.Add(lblPass);
-            Controls.Add(txtPassword);
             Controls.Add(lblMessage);
             Controls.Add(btnLogin);
 
