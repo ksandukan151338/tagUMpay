@@ -1,6 +1,5 @@
-﻿
-
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -13,25 +12,26 @@ namespace tagUMpay
         private TextBox txtLastName;
         private TextBox txtOtherExtension;
         private ComboBox cmbExtension;
-        private TextBox txtPositionId;
+        private ComboBox cmbPosition;
         private TextBox txtContactInfo;
         private TextBox txtUsername;
         private TextBox txtPassword;
-
         private ComboBox cmbStatus;
-
 
         private Button btnSave;
         private Button btnCancel;
 
         private Panel pnlContent;
 
+#pragma warning disable CS8618
         public AddEmployeeForm()
+#pragma warning restore CS8618
         {
             SetupUI();
+            LoadPositions();
         }
 
-        private void CmbExtension_SelectedIndexChanged(object sender, EventArgs e)
+        private void CmbExtension_SelectedIndexChanged(object? sender, EventArgs e)
         {
             bool isOther = cmbExtension.SelectedItem?.ToString() == "Other";
 
@@ -121,9 +121,27 @@ namespace tagUMpay
             txtOtherExtension.Visible = false;
             txtOtherExtension.Enabled = false;
 
-            // Position ID
-            AddRequiredLabel("Position ID", 30, 410);
-            txtPositionId = AddTextBox(30, 435);
+            // Position Dropdown
+            AddRequiredLabel("Position", 30, 410);
+
+            cmbPosition = new ComboBox
+            {
+                Location = new Point(30, 435),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10),
+                FormattingEnabled = true
+            };
+
+            cmbPosition.Format += (s, e) =>
+            {
+                if (e.ListItem is Position pos)
+                {
+                    e.Value = pos.PositionName + " (₱" + pos.DailyRate.ToString("N2") + "/day)";
+                }
+            };
+
+            pnlContent.Controls.Add(cmbPosition);
 
             // Contact Information
             AddRequiredLabel("Contact Information", 30, 475);
@@ -193,6 +211,34 @@ namespace tagUMpay
             pnlContent.AutoScrollMinSize = new Size(0, 795);
         }
 
+        private void LoadPositions()
+        {
+            try
+            {
+                cmbPosition.Items.Clear();
+                List<Position> positions = PositionManager.GetAllPositions();
+
+                foreach (Position pos in positions)
+                {
+                    cmbPosition.Items.Add(pos);
+                }
+
+                if (cmbPosition.Items.Count > 0)
+                {
+                    cmbPosition.SelectedIndex = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load positions from the database: " + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
         // Creates a regular label for optional fields
         private void AddLabel(string text, int x, int y)
         {
@@ -250,12 +296,12 @@ namespace tagUMpay
         }
 
         // SAVE EMPLOYEE
-        private void BtnSave_Click(object sender, EventArgs e)
+        private void BtnSave_Click(object? sender, EventArgs e)
         {
             // Check required fields
             if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
                 string.IsNullOrWhiteSpace(txtLastName.Text) ||
-                string.IsNullOrWhiteSpace(txtPositionId.Text) ||
+                !(cmbPosition.SelectedItem is Position selectedPosition) ||
                 string.IsNullOrWhiteSpace(txtContactInfo.Text) ||
                 string.IsNullOrWhiteSpace(txtUsername.Text) ||
                 string.IsNullOrWhiteSpace(txtPassword.Text))
@@ -285,29 +331,13 @@ namespace tagUMpay
                 return;
             }
 
-            // Validate Position ID
-            int positionId;
-
-            if (!int.TryParse(txtPositionId.Text, out positionId) ||
-                positionId <= 0)
-            {
-                MessageBox.Show(
-                    "Please enter a valid Position ID.",
-                    "Invalid Position ID",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-
-                txtPositionId.Focus();
-                return;
-            }
-
             // Create new employee
-            Employee newEmployee = new Employee();
-
-            newEmployee.FirstName = txtFirstName.Text.Trim();
-            newEmployee.MiddleName = txtMiddleName.Text.Trim();
-            newEmployee.LastName = txtLastName.Text.Trim();
+            Employee newEmployee = new Employee
+            {
+                FirstName = txtFirstName.Text.Trim(),
+                MiddleName = txtMiddleName.Text.Trim(),
+                LastName = txtLastName.Text.Trim()
+            };
 
             if (cmbExtension.SelectedItem?.ToString() == "Other")
             {
@@ -323,37 +353,47 @@ namespace tagUMpay
                     cmbExtension.SelectedItem?.ToString() ?? "";
             }
 
-            newEmployee.PositionId = positionId;
+            newEmployee.PositionId = selectedPosition.PositionId;
             newEmployee.ContactInfo = txtContactInfo.Text.Trim();
             newEmployee.EmploymentStatus = cmbStatus.Text;
             newEmployee.Username = txtUsername.Text.Trim();
             newEmployee.PasswordHash = txtPassword.Text;
 
-            // Save employee
-            bool result = EmployeeManager.AddEmployee(newEmployee);
-
-            if (result)
+            try
             {
-                MessageBox.Show(
-                    "Employee successfully added!\nEmployee ID: " +
-                    newEmployee.EmployeeId,
-                    "Success",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                bool result = EmployeeManager.AddEmployee(newEmployee);
 
-                Close();
+                if (result)
+                {
+                    MessageBox.Show(
+                        "Employee successfully added!\nEmployee ID: " +
+                        newEmployee.EmployeeId,
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    Close();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Username already exists. Please use another username.",
+                        "Duplicate Username",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
             }
-            else
+            catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Username already exists. Please use another username.",
-                    "Duplicate Username",
+                    "Database error while saving employee: " + ex.Message,
+                    "Save Error",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
+                    MessageBoxIcon.Error
                 );
             }
         }
     }
 }
-

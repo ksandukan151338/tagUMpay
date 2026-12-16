@@ -6,7 +6,7 @@ namespace tagUMpay
 {
     public class EmployeeDashboardForm : Form
     {
-        private Employee currentEmployee;
+        private readonly Employee currentEmployee;
 
         public EmployeeDashboardForm(Employee employee)
         {
@@ -59,12 +59,26 @@ namespace tagUMpay
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
 
+            string positionDisplay = "Position #" + currentEmployee.PositionId;
+            try
+            {
+                Position? position = PositionManager.GetPositionById(currentEmployee.PositionId);
+                if (position != null)
+                {
+                    positionDisplay = position.PositionName;
+                }
+            }
+            catch
+            {
+                // Fallback to Position #ID if database lookup fails
+            }
+
             Label lblDetails = new Label
             {
                 Text =
                     "Employee ID: " + currentEmployee.EmployeeId + "\n" +
                     "Full Name: " + currentEmployee.FullName + "\n" +
-                    "Position ID: " + currentEmployee.PositionId + "\n" +
+                    "Position: " + positionDisplay + "\n" +
                     "Contact Info: " + currentEmployee.ContactInfo + "\n" +
                     "Employment Status: " + currentEmployee.EmploymentStatus,
                 Location = new Point(15, 28),

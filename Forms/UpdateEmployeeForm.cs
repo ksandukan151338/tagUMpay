@@ -1,6 +1,7 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace tagUMpay
@@ -11,7 +12,9 @@ namespace tagUMpay
         private TextBox txtSearch;
         private DataGridView dgvEmployees;
 
+#pragma warning disable CS8618
         public UpdateEmployeeForm()
+#pragma warning restore CS8618
         {
             SetupUI();
             LoadEmployees();
@@ -71,7 +74,7 @@ namespace tagUMpay
 
             dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
             dgvEmployees.Columns.Add("FullName", "Full Name");
-            dgvEmployees.Columns.Add("PositionId", "Position ID");
+            dgvEmployees.Columns.Add("PositionName", "Position");
             dgvEmployees.Columns.Add("ContactInfo", "Contact");
             dgvEmployees.Columns.Add("EmploymentStatus", "Employment Status");
 
@@ -100,11 +103,22 @@ namespace tagUMpay
 
             string keyword = txtSearch.Text.Trim();
 
+            Dictionary<int, string> positionLookup = PositionManager
+                .GetAllPositions()
+                .ToDictionary(p => p.PositionId, p => p.PositionName);
+
             foreach (Employee emp in EmployeeManager.GetAllEmployees())
             {
+                string positionTitle = positionLookup.TryGetValue(emp.PositionId, out string? name)
+                    ? name
+                    : "Position #" + emp.PositionId;
+
                 bool matches =
                     emp.EmployeeId.ToString().Contains(keyword) ||
                     emp.FullName.IndexOf(
+                        keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    positionTitle.IndexOf(
                         keyword,
                         StringComparison.OrdinalIgnoreCase) >= 0;
 
@@ -113,7 +127,7 @@ namespace tagUMpay
                     int rowIndex = dgvEmployees.Rows.Add(
                         emp.EmployeeId,
                         emp.FullName,
-                        emp.PositionId,
+                        positionTitle,
                         emp.ContactInfo,
                         emp.EmploymentStatus
                     );
@@ -126,12 +140,12 @@ namespace tagUMpay
 
         // OPEN THE SELECTED EMPLOYEE
         private void DgvEmployees_CellClick(
-            object sender, DataGridViewCellEventArgs e)
+            object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
                 return;
 
-            Employee selectedEmployee =
+            Employee? selectedEmployee =
                 dgvEmployees.Rows[e.RowIndex].Tag as Employee;
 
             if (selectedEmployee == null)
@@ -158,7 +172,7 @@ namespace tagUMpay
         private TextBox txtMiddleName;
         private TextBox txtLastName;
         private TextBox txtOtherExtension;
-        private TextBox txtPositionId;
+        private ComboBox cmbPosition;
         private TextBox txtContactInfo;
         private TextBox txtUsername;
         private TextBox txtPassword;
@@ -168,11 +182,14 @@ namespace tagUMpay
 
         private Panel pnlContent;
 
+#pragma warning disable CS8618
         public EditEmployeeDetailsForm(Employee employee)
+#pragma warning restore CS8618
         {
             selectedEmployee = employee;
 
             SetupUI();
+            LoadPositions();
             LoadEmployeeDetails();
         }
 
@@ -248,8 +265,27 @@ namespace tagUMpay
             txtOtherExtension.Visible = false;
             txtOtherExtension.Enabled = false;
 
-            AddLabel("Position ID", 30, 460);
-            txtPositionId = AddTextBox(30, 485);
+            // Position Dropdown
+            AddLabel("Position", 30, 460);
+
+            cmbPosition = new ComboBox
+            {
+                Location = new Point(30, 485),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10),
+                FormattingEnabled = true
+            };
+
+            cmbPosition.Format += (s, e) =>
+            {
+                if (e.ListItem is Position pos)
+                {
+                    e.Value = pos.PositionName + " (₱" + pos.DailyRate.ToString("N2") + "/day)";
+                }
+            };
+
+            pnlContent.Controls.Add(cmbPosition);
 
             AddLabel("Contact Information", 30, 525);
             txtContactInfo = AddTextBox(30, 550);
@@ -278,8 +314,12 @@ namespace tagUMpay
             txtUsername = AddTextBox(30, 680);
 
             AddLabel("New Password (Leave blank to keep current password)", 30, 720);
-            txtPassword = AddTextBox(30, 745);
-            txtPassword.UseSystemPasswordChar = true;
+            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
+                pnlContent,
+                new Point(30, 745),
+                360,
+                new Font("Segoe UI", 10)
+            );
 
             Button btnUpdate = new Button
             {
@@ -308,14 +348,49 @@ namespace tagUMpay
             pnlContent.Controls.Add(btnCancel);
         }
 
+        private void LoadPositions()
+        {
+            try
+            {
+                cmbPosition.Items.Clear();
+                List<Position> positions = PositionManager.GetAllPositions();
+
+                foreach (Position pos in positions)
+                {
+                    cmbPosition.Items.Add(pos);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load positions from the database: " + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
         private void LoadEmployeeDetails()
         {
             txtFirstName.Text = selectedEmployee.FirstName;
             txtMiddleName.Text = selectedEmployee.MiddleName;
             txtLastName.Text = selectedEmployee.LastName;
 
-            txtPositionId.Text =
-                selectedEmployee.PositionId.ToString();
+            for (int i = 0; i < cmbPosition.Items.Count; i++)
+            {
+                if (cmbPosition.Items[i] is Position pos &&
+                    pos.PositionId == selectedEmployee.PositionId)
+                {
+                    cmbPosition.SelectedIndex = i;
+                    break;
+                }
+            }
+
+            if (cmbPosition.SelectedIndex == -1 && cmbPosition.Items.Count > 0)
+            {
+                cmbPosition.SelectedIndex = 0;
+            }
 
             txtContactInfo.Text = selectedEmployee.ContactInfo;
             txtUsername.Text = selectedEmployee.Username;
@@ -341,7 +416,7 @@ namespace tagUMpay
         }
 
         private void CmbExtension_SelectedIndexChanged(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
             bool isOther =
                 cmbExtension.SelectedItem?.ToString() == "Other";
@@ -350,12 +425,12 @@ namespace tagUMpay
             txtOtherExtension.Enabled = isOther;
         }
 
-        private void BtnUpdate_Click(object sender, EventArgs e)
+        private void BtnUpdate_Click(object? sender, EventArgs e)
         {
             // VALIDATE REQUIRED FIELDS
             if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
                 string.IsNullOrWhiteSpace(txtLastName.Text) ||
-                string.IsNullOrWhiteSpace(txtPositionId.Text) ||
+                !(cmbPosition.SelectedItem is Position selectedPosition) ||
                 string.IsNullOrWhiteSpace(txtContactInfo.Text) ||
                 string.IsNullOrWhiteSpace(txtUsername.Text) ||
                 cmbStatus.SelectedIndex == -1)
@@ -374,37 +449,24 @@ namespace tagUMpay
                 string.IsNullOrWhiteSpace(txtOtherExtension.Text))
             {
                 MessageBox.Show(
-                    "Please enter the custom name extension."
-                );
-
-                return;
-            }
-
-            // VALIDATE POSITION ID
-            int positionId;
-
-            if (!int.TryParse(txtPositionId.Text, out positionId) ||
-                positionId <= 0)
-            {
-                MessageBox.Show(
-                    "Please enter a valid Position ID."
+                    "Please enter the custom name extension.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
                 );
 
                 return;
             }
 
             // CREATE UPDATED EMPLOYEE OBJECT
-            Employee updatedEmployee = new Employee();
-
-            updatedEmployee.EmployeeId =
-                selectedEmployee.EmployeeId;
-
-            updatedEmployee.UserId =
-                selectedEmployee.UserId;
-
-            updatedEmployee.FirstName = txtFirstName.Text.Trim();
-            updatedEmployee.MiddleName = txtMiddleName.Text.Trim();
-            updatedEmployee.LastName = txtLastName.Text.Trim();
+            Employee updatedEmployee = new Employee
+            {
+                EmployeeId = selectedEmployee.EmployeeId,
+                UserId = selectedEmployee.UserId,
+                FirstName = txtFirstName.Text.Trim(),
+                MiddleName = txtMiddleName.Text.Trim(),
+                LastName = txtLastName.Text.Trim()
+            };
 
             if (cmbExtension.SelectedItem?.ToString() == "Other")
             {
@@ -421,7 +483,7 @@ namespace tagUMpay
                     cmbExtension.SelectedItem?.ToString() ?? "";
             }
 
-            updatedEmployee.PositionId = positionId;
+            updatedEmployee.PositionId = selectedPosition.PositionId;
 
             updatedEmployee.ContactInfo =
                 txtContactInfo.Text.Trim();
@@ -436,29 +498,40 @@ namespace tagUMpay
             updatedEmployee.PasswordHash =
                 txtPassword.Text;
 
-            // UPDATE TEMPORARY STORAGE
-            bool result =
-                EmployeeManager.UpdateEmployee(updatedEmployee);
-
-            if (result)
+            try
             {
-                MessageBox.Show(
-                    "Employee information successfully updated!",
-                    "Success",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                bool result =
+                    EmployeeManager.UpdateEmployee(updatedEmployee);
 
-                Close();
+                if (result)
+                {
+                    MessageBox.Show(
+                        "Employee information successfully updated!",
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    Close();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Employee not found or username already exists. " +
+                        "Please check your information.",
+                        "Update Failed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
             }
-            else
+            catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Employee not found or username already exists. " +
-                    "Please check your information.",
-                    "Update Failed",
+                    "Database error while updating employee: " + ex.Message,
+                    "Update Error",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
+                    MessageBoxIcon.Error
                 );
             }
         }
@@ -491,4 +564,3 @@ namespace tagUMpay
         }
     }
 }
-

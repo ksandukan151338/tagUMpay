@@ -18,6 +18,63 @@ namespace tagUMpay
     }
 }
 ========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Database\DatabaseHelper.cs 
+========================================== 
+using System;
+using MySql.Data.MySqlClient;
+
+namespace tagUMpay
+{
+    public static class DatabaseHelper
+    {
+        // Update Server, Port, Uid, or Pwd to match your local MySQL configuration.
+        private static readonly string ConnectionString =
+    "Server=localhost;Port=3306;Database=tagumpaydb;Uid=tagumpay_app;Pwd=tagumpay123;AllowPublicKeyRetrieval=True;SslMode=Preferred;";
+ 
+        public static MySqlConnection GetConnection()
+        {
+            MySqlConnection connection = new MySqlConnection(ConnectionString);
+            connection.Open();
+            return connection;
+        }
+
+        public static Admin GetAdminByUsername(string username)
+        {
+            if (string.IsNullOrWhiteSpace(username))
+                return null;
+
+            const string query = @"
+                SELECT a.adminId, u.userId, u.username, u.passwordHash
+                FROM adminstb a
+                INNER JOIN userstb u ON a.userId = u.userId
+                WHERE u.username = @username AND u.role = 'Admin'
+                LIMIT 1;";
+
+            using (MySqlConnection conn = GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@username", username.Trim());
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        return new Admin
+                        {
+                            AdminId = reader.GetInt32("adminId"),
+                            UserId = reader.GetInt32("userId"),
+                            Username = reader.GetString("username"),
+                            PasswordHash = reader.GetString("passwordHash")
+                        };
+                    }
+                }
+            }
+
+            return null;
+        }
+    }
+}.
+========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Database\tagUMpayDB_schema.sql 
 ========================================== 
 /*
@@ -48,9 +105,12 @@ CREATE TABLE `adminstb` (
   PRIMARY KEY (`adminId`),
   UNIQUE KEY `userId` (`userId`),
   CONSTRAINT `FK_Admins_Users` FOREIGN KEY (`userId`) REFERENCES `userstb` (`userId`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 /*Data for the table `adminstb` */
+
+insert  into `adminstb`(`adminId`,`userId`) values 
+(1,1);
 
 /*Table structure for table `attendancerecordstb` */
 
@@ -64,9 +124,10 @@ CREATE TABLE `attendancerecordstb` (
   `timeOut` time DEFAULT NULL,
   `status` varchar(20) NOT NULL,
   PRIMARY KEY (`attendanceId`),
+  UNIQUE KEY `UQ_Attendance_Employee_Date` (`employeeId`,`attendanceDate`),
   KEY `FK_Attendance_Employees` (`employeeId`),
   CONSTRAINT `FK_Attendance_Employees` FOREIGN KEY (`employeeId`) REFERENCES `employeestb` (`employeeId`) ON DELETE CASCADE,
-  CONSTRAINT `CHK_Attendance_Status` CHECK ((`status` in (_utf8mb3'Present',_utf8mb3'Absent')))
+  CONSTRAINT `CHK_Attendance_Status` CHECK ((`status` in (_utf8mb4'Present',_utf8mb4'Absent',_utf8mb4'Paid Leave')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 /*Data for the table `attendancerecordstb` */
@@ -78,6 +139,10 @@ DROP TABLE IF EXISTS `employeestb`;
 CREATE TABLE `employeestb` (
   `employeeId` int NOT NULL AUTO_INCREMENT,
   `userId` int NOT NULL,
+  `firstName` varchar(50) NOT NULL,
+  `middleName` varchar(50) DEFAULT '',
+  `lastName` varchar(50) NOT NULL,
+  `nameExtension` varchar(20) DEFAULT '',
   `fullName` varchar(150) NOT NULL,
   `positionId` int NOT NULL,
   `contactInfo` varchar(100) NOT NULL,
@@ -87,9 +152,12 @@ CREATE TABLE `employeestb` (
   KEY `FK_Employees_Positions` (`positionId`),
   CONSTRAINT `FK_Employees_Positions` FOREIGN KEY (`positionId`) REFERENCES `positionstb` (`positionId`),
   CONSTRAINT `FK_Employees_Users` FOREIGN KEY (`userId`) REFERENCES `userstb` (`userId`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=102 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 /*Data for the table `employeestb` */
+
+insert  into `employeestb`(`employeeId`,`userId`,`firstName`,`middleName`,`lastName`,`nameExtension`,`fullName`,`positionId`,`contactInfo`,`employmentStatus`) values 
+(101,2,'Juan','Dela','Cruz','','Juan D. Cruz',1,'0917-555-0101','Regular');
 
 /*Table structure for table `payrollrecordstb` */
 
@@ -98,18 +166,22 @@ DROP TABLE IF EXISTS `payrollrecordstb`;
 CREATE TABLE `payrollrecordstb` (
   `payrollId` int NOT NULL AUTO_INCREMENT,
   `employeeId` int NOT NULL,
-  `payrollPeriod` date NOT NULL,
+  `periodFrom` date NOT NULL,
+  `periodTo` date NOT NULL,
   `daysWorked` int NOT NULL,
+  `daysPaidLeave` int NOT NULL DEFAULT '0',
   `daysAbsent` int NOT NULL,
   `overtimeHours` decimal(5,2) NOT NULL,
   `basicPay` decimal(12,2) NOT NULL,
   `overtimePay` decimal(12,2) NOT NULL,
   `grossPay` decimal(12,2) NOT NULL,
   PRIMARY KEY (`payrollId`),
+  UNIQUE KEY `UQ_Payroll_Employee_Period` (`employeeId`,`periodFrom`,`periodTo`),
   KEY `FK_Payroll_Employees` (`employeeId`),
   CONSTRAINT `FK_Payroll_Employees` FOREIGN KEY (`employeeId`) REFERENCES `employeestb` (`employeeId`) ON DELETE CASCADE,
   CONSTRAINT `CHK_Payroll_BasicPay` CHECK ((`basicPay` >= 0)),
   CONSTRAINT `CHK_Payroll_DaysAbsent` CHECK ((`daysAbsent` >= 0)),
+  CONSTRAINT `CHK_Payroll_DaysPaidLeave` CHECK ((`daysPaidLeave` >= 0)),
   CONSTRAINT `CHK_Payroll_DaysWorked` CHECK ((`daysWorked` >= 0)),
   CONSTRAINT `CHK_Payroll_GrossPay` CHECK ((`grossPay` >= 0)),
   CONSTRAINT `CHK_Payroll_OvertimeHours` CHECK ((`overtimeHours` >= 0)),
@@ -131,9 +203,18 @@ CREATE TABLE `positionstb` (
   UNIQUE KEY `positionName` (`positionName`),
   CONSTRAINT `CHK_Positions_DailyRate` CHECK ((`dailyRate` >= 0)),
   CONSTRAINT `CHK_Positions_OvertimeRate` CHECK ((`overtimeRate` >= 0))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 /*Data for the table `positionstb` */
+
+insert  into `positionstb`(`positionId`,`positionName`,`dailyRate`,`overtimeRate`) values 
+(1,'Office Assistant',550.00,85.94),
+(2,'Administrative Assistant',600.00,93.75),
+(3,'HR Assistant',650.00,101.56),
+(4,'Accounting Clerk',650.00,101.56),
+(5,'Sales Associate',600.00,93.75),
+(6,'IT Support Specialist',750.00,117.19),
+(7,'Office Supervisor',850.00,132.81);
 
 /*Table structure for table `userstb` */
 
@@ -146,10 +227,14 @@ CREATE TABLE `userstb` (
   `role` varchar(20) NOT NULL,
   PRIMARY KEY (`userId`),
   UNIQUE KEY `username` (`username`),
-  CONSTRAINT `CHK_Users_Role` CHECK ((`role` in (_utf8mb3'Admin',_utf8mb3'Employee')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  CONSTRAINT `CHK_Users_Role` CHECK ((`role` in (_utf8mb4'Admin',_utf8mb4'Employee')))
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 /*Data for the table `userstb` */
+
+insert  into `userstb`(`userId`,`username`,`passwordHash`,`role`) values 
+(1,'admin','admin123','Admin'),
+(2,'jdelacruz','emp123','Employee');
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
@@ -1658,24 +1743,13 @@ namespace tagUMpay
 
         private User FindAccount(string username)
         {
-            // KEEP THE EXISTING ADMIN ACCOUNT
-            if (username == "admin")
+            Admin admin = DatabaseHelper.GetAdminByUsername(username);
+            if (admin != null)
             {
-                Admin admin = new Admin();
-
-                admin.UserId = 1;
-                admin.AdminId = 1;
-                admin.Username = "admin";
-                admin.PasswordHash = "admin123";
-
                 return admin;
             }
 
-            // FIND EMPLOYEES FROM TEMPORARY EMPLOYEE STORAGE.
-            // This includes the sample employee and newly added employees.
-            Employee employee =
-                EmployeeManager.GetEmployeeByUsername(username);
-
+            Employee employee = EmployeeManager.GetEmployeeByUsername(username);
             if (employee != null)
             {
                 return employee;
@@ -1688,26 +1762,38 @@ namespace tagUMpay
         {
             lblMessage.Text = "";
 
-            User currentUser = FindAccount(txtUsername.Text.Trim());
-
-            if (currentUser == null)
+            try
             {
-                lblMessage.Text = "Invalid username or password.";
-                return;
+                User currentUser = FindAccount(txtUsername.Text.Trim());
+
+                if (currentUser == null)
+                {
+                    lblMessage.Text = "Invalid username or password.";
+                    return;
+                }
+
+                currentUser.SetEnteredPassword(txtPassword.Text);
+
+                if (!currentUser.authenticate())
+                {
+                    lblMessage.Text = "Invalid username or password.";
+                    return;
+                }
+
+                txtPassword.Clear();
+                Hide();
+                currentUser.getDashboardOptions();
+                Show();
             }
-
-            currentUser.SetEnteredPassword(txtPassword.Text);
-
-            if (!currentUser.authenticate())
+            catch (Exception ex)
             {
-                lblMessage.Text = "Invalid username or password.";
-                return;
+                MessageBox.Show(
+                    "Database connection error: " + ex.Message,
+                    "Connection Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
             }
-
-            txtPassword.Clear();
-            Hide();
-            currentUser.getDashboardOptions();
-            Show();
         }
     }
 }.
@@ -3128,14 +3214,14 @@ namespace tagUMpay
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\AttendanceRecord.cs 
 ========================================== 
-﻿
-
-using System;
+﻿using System;
 
 namespace tagUMpay
 {
     public class AttendanceRecord
     {
+        public int AttendanceId { get; set; }
+
         public int EmployeeId { get; set; }
 
         public DateTime AttendanceDate { get; set; }
@@ -3171,24 +3257,18 @@ namespace tagUMpay
             }
         }
     }
-}
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\AttendanceRecordManager.cs 
 ========================================== 
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
+using MySql.Data.MySqlClient;
 
 namespace tagUMpay
 {
     public class AttendanceRecordManager
     {
-        // TEMPORARY IN-MEMORY STORAGE.
-        // This list will be replaced with MySQL queries later.
-        private static List<AttendanceRecord> records =
-            new List<AttendanceRecord>();
-
         // SAVE OR UPDATE ATTENDANCE
         public static bool SaveRecord(AttendanceRecord newRecord)
         {
@@ -3227,38 +3307,127 @@ namespace tagUMpay
                 return false;
             }
 
-            // FIND EXISTING RECORD FOR THE SAME EMPLOYEE AND DATE
-            AttendanceRecord existingRecord = records.Find(record =>
-                record.EmployeeId == newRecord.EmployeeId &&
-                record.AttendanceDate.Date ==
-                newRecord.AttendanceDate.Date);
-
-            if (existingRecord != null)
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
             {
-                // Replace the existing status and time information.
-                existingRecord.Status = newRecord.Status;
-                existingRecord.TimeIn = newRecord.TimeIn;
-                existingRecord.TimeOut = newRecord.TimeOut;
+                const string findQuery = @"
+                    SELECT attendanceId
+                    FROM attendancerecordstb
+                    WHERE employeeId = @employeeId AND attendanceDate = @attendanceDate
+                    LIMIT 1;";
 
-                return true;
+                object existingId = null;
+
+                using (MySqlCommand findCmd = new MySqlCommand(findQuery, conn))
+                {
+                    findCmd.Parameters.AddWithValue("@employeeId", newRecord.EmployeeId);
+                    findCmd.Parameters.AddWithValue("@attendanceDate", newRecord.AttendanceDate.Date);
+                    existingId = findCmd.ExecuteScalar();
+                }
+
+                object timeInParam = newRecord.TimeIn.HasValue
+                    ? (object)newRecord.TimeIn.Value.TimeOfDay
+                    : DBNull.Value;
+
+                object timeOutParam = newRecord.TimeOut.HasValue
+                    ? (object)newRecord.TimeOut.Value.TimeOfDay
+                    : DBNull.Value;
+
+                if (existingId != null && existingId != DBNull.Value)
+                {
+                    int attendanceId = Convert.ToInt32(existingId);
+
+                    const string updateQuery = @"
+                        UPDATE attendancerecordstb
+                        SET status = @status,
+                            timeIn = @timeIn,
+                            timeOut = @timeOut
+                        WHERE attendanceId = @attendanceId;";
+
+                    using (MySqlCommand updateCmd = new MySqlCommand(updateQuery, conn))
+                    {
+                        updateCmd.Parameters.AddWithValue("@status", newRecord.Status);
+                        updateCmd.Parameters.AddWithValue("@timeIn", timeInParam);
+                        updateCmd.Parameters.AddWithValue("@timeOut", timeOutParam);
+                        updateCmd.Parameters.AddWithValue("@attendanceId", attendanceId);
+
+                        updateCmd.ExecuteNonQuery();
+                        newRecord.AttendanceId = attendanceId;
+                        return true;
+                    }
+                }
+                else
+                {
+                    const string insertQuery = @"
+                        INSERT INTO attendancerecordstb
+                        (employeeId, attendanceDate, timeIn, timeOut, status)
+                        VALUES
+                        (@employeeId, @attendanceDate, @timeIn, @timeOut, @status);
+                        SELECT LAST_INSERT_ID();";
+
+                    using (MySqlCommand insertCmd = new MySqlCommand(insertQuery, conn))
+                    {
+                        insertCmd.Parameters.AddWithValue("@employeeId", newRecord.EmployeeId);
+                        insertCmd.Parameters.AddWithValue("@attendanceDate", newRecord.AttendanceDate.Date);
+                        insertCmd.Parameters.AddWithValue("@timeIn", timeInParam);
+                        insertCmd.Parameters.AddWithValue("@timeOut", timeOutParam);
+                        insertCmd.Parameters.AddWithValue("@status", newRecord.Status);
+
+                        newRecord.AttendanceId = Convert.ToInt32(insertCmd.ExecuteScalar());
+                        return true;
+                    }
+                }
             }
-
-            records.Add(newRecord);
-            return true;
         }
 
         // GET ALL ATTENDANCE RECORDS
         public static List<AttendanceRecord> GetAllRecords()
         {
-            return new List<AttendanceRecord>(records);
+            List<AttendanceRecord> records = new List<AttendanceRecord>();
+
+            const string query = @"
+                SELECT attendanceId, employeeId, attendanceDate, timeIn, timeOut, status
+                FROM attendancerecordstb
+                ORDER BY attendanceDate ASC, attendanceId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            using (MySqlDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    records.Add(MapAttendanceRecord(reader));
+                }
+            }
+
+            return records;
         }
 
         // GET RECORDS BY EMPLOYEE
-        public static List<AttendanceRecord> GetRecordsByEmployee(
-            int employeeId)
+        public static List<AttendanceRecord> GetRecordsByEmployee(int employeeId)
         {
-            return records.FindAll(record =>
-                record.EmployeeId == employeeId);
+            List<AttendanceRecord> records = new List<AttendanceRecord>();
+
+            const string query = @"
+                SELECT attendanceId, employeeId, attendanceDate, timeIn, timeOut, status
+                FROM attendancerecordstb
+                WHERE employeeId = @employeeId
+                ORDER BY attendanceDate ASC, attendanceId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@employeeId", employeeId);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        records.Add(MapAttendanceRecord(reader));
+                    }
+                }
+            }
+
+            return records;
         }
 
         // GET RECORDS WITHIN A DATE RANGE
@@ -3266,9 +3435,30 @@ namespace tagUMpay
             DateTime fromDate,
             DateTime toDate)
         {
-            return records.FindAll(record =>
-                record.AttendanceDate.Date >= fromDate.Date &&
-                record.AttendanceDate.Date <= toDate.Date);
+            List<AttendanceRecord> records = new List<AttendanceRecord>();
+
+            const string query = @"
+                SELECT attendanceId, employeeId, attendanceDate, timeIn, timeOut, status
+                FROM attendancerecordstb
+                WHERE attendanceDate >= @fromDate AND attendanceDate <= @toDate
+                ORDER BY attendanceDate ASC, attendanceId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@fromDate", fromDate.Date);
+                cmd.Parameters.AddWithValue("@toDate", toDate.Date);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        records.Add(MapAttendanceRecord(reader));
+                    }
+                }
+            }
+
+            return records;
         }
 
         // DELETE ATTENDANCE RECORD
@@ -3276,21 +3466,52 @@ namespace tagUMpay
             int employeeId,
             DateTime attendanceDate)
         {
-            AttendanceRecord record = records.Find(item =>
-                item.EmployeeId == employeeId &&
-                item.AttendanceDate.Date == attendanceDate.Date);
+            const string query = @"
+                DELETE FROM attendancerecordstb
+                WHERE employeeId = @employeeId AND attendanceDate = @attendanceDate;";
 
-            if (record != null)
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
             {
-                records.Remove(record);
-                return true;
+                cmd.Parameters.AddWithValue("@employeeId", employeeId);
+                cmd.Parameters.AddWithValue("@attendanceDate", attendanceDate.Date);
+
+                return cmd.ExecuteNonQuery() > 0;
+            }
+        }
+
+        private static AttendanceRecord MapAttendanceRecord(MySqlDataReader reader)
+        {
+            DateTime attendanceDate = reader.GetDateTime("attendanceDate").Date;
+            int timeInOrdinal = reader.GetOrdinal("timeIn");
+            int timeOutOrdinal = reader.GetOrdinal("timeOut");
+
+            DateTime? timeIn = null;
+            if (!reader.IsDBNull(timeInOrdinal))
+            {
+                TimeSpan inSpan = (TimeSpan)reader.GetValue(timeInOrdinal);
+                timeIn = attendanceDate.Add(inSpan);
             }
 
-            return false;
+            DateTime? timeOut = null;
+            if (!reader.IsDBNull(timeOutOrdinal))
+            {
+                TimeSpan outSpan = (TimeSpan)reader.GetValue(timeOutOrdinal);
+                timeOut = attendanceDate.Add(outSpan);
+            }
+
+            return new AttendanceRecord
+            {
+                AttendanceId = reader.GetInt32("attendanceId"),
+                EmployeeId = reader.GetInt32("employeeId"),
+                AttendanceDate = attendanceDate,
+                Status = reader.GetString("status"),
+                TimeIn = timeIn,
+                TimeOut = timeOut
+            };
         }
     }
-}
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\Employee.cs 
 ========================================== 
@@ -3418,75 +3639,145 @@ namespace tagUMpay
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\EmployeeManager.cs 
 ========================================== 
-﻿
+﻿using System;
 using System.Collections.Generic;
+using MySql.Data.MySqlClient;
 
 namespace tagUMpay
 {
     public class EmployeeManager
     {
-        // Temporary storage for employee records
-        private static List<Employee> employees = new List<Employee>();
-
-        // Automatically generates employee IDs
-        private static int nextEmployeeId = 102;
-
-        // Add the sample employee when the application starts
-        static EmployeeManager()
-        {
-            Employee sampleEmployee = new Employee
-            {
-                EmployeeId = 101,
-                UserId = 2,
-                Username = "jdelacruz",
-                PasswordHash = "emp123",
-                FirstName = "Juan",
-                MiddleName = "Dela",
-                LastName = "Cruz",
-                NameExtension = "",
-                PositionId = 1,
-                ContactInfo = "0917-555-0101",
-                EmploymentStatus = "Regular"
-            };
-
-            employees.Add(sampleEmployee);
-        }
-
         // ADD EMPLOYEE
         public static bool AddEmployee(Employee employee)
         {
-            foreach (Employee emp in employees)
+            if (employee == null || string.IsNullOrWhiteSpace(employee.Username))
+                return false;
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
             {
-                if (emp.Username == employee.Username)
+                // Check duplicate username
+                const string checkUserQuery =
+                    "SELECT COUNT(*) FROM userstb WHERE username = @username;";
+
+                using (MySqlCommand checkCmd = new MySqlCommand(checkUserQuery, conn))
                 {
-                    return false;
+                    checkCmd.Parameters.AddWithValue("@username", employee.Username.Trim());
+                    long existingCount = Convert.ToInt64(checkCmd.ExecuteScalar());
+                    if (existingCount > 0)
+                        return false;
+                }
+
+                // Verify position exists to satisfy foreign key
+                const string checkPosQuery =
+                    "SELECT COUNT(*) FROM positionstb WHERE positionId = @positionId;";
+
+                using (MySqlCommand posCmd = new MySqlCommand(checkPosQuery, conn))
+                {
+                    posCmd.Parameters.AddWithValue("@positionId", employee.PositionId);
+                    long posCount = Convert.ToInt64(posCmd.ExecuteScalar());
+                    if (posCount == 0)
+                        return false;
+                }
+
+                using (MySqlTransaction transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        const string insertUserQuery = @"
+                            INSERT INTO userstb (username, passwordHash, role)
+                            VALUES (@username, @passwordHash, 'Employee');
+                            SELECT LAST_INSERT_ID();";
+
+                        using (MySqlCommand userCmd = new MySqlCommand(insertUserQuery, conn, transaction))
+                        {
+                            userCmd.Parameters.AddWithValue("@username", employee.Username.Trim());
+                            userCmd.Parameters.AddWithValue("@passwordHash", employee.PasswordHash);
+                            employee.UserId = Convert.ToInt32(userCmd.ExecuteScalar());
+                        }
+
+                        const string insertEmpQuery = @"
+                            INSERT INTO employeestb
+                            (userId, firstName, middleName, lastName, nameExtension, fullName, positionId, contactInfo, employmentStatus)
+                            VALUES
+                            (@userId, @firstName, @middleName, @lastName, @nameExtension, @fullName, @positionId, @contactInfo, @employmentStatus);
+                            SELECT LAST_INSERT_ID();";
+
+                        using (MySqlCommand empCmd = new MySqlCommand(insertEmpQuery, conn, transaction))
+                        {
+                            empCmd.Parameters.AddWithValue("@userId", employee.UserId);
+                            empCmd.Parameters.AddWithValue("@firstName", employee.FirstName.Trim());
+                            empCmd.Parameters.AddWithValue("@middleName", employee.MiddleName.Trim());
+                            empCmd.Parameters.AddWithValue("@lastName", employee.LastName.Trim());
+                            empCmd.Parameters.AddWithValue("@nameExtension", employee.NameExtension.Trim());
+                            empCmd.Parameters.AddWithValue("@fullName", employee.FullName);
+                            empCmd.Parameters.AddWithValue("@positionId", employee.PositionId);
+                            empCmd.Parameters.AddWithValue("@contactInfo", employee.ContactInfo.Trim());
+                            empCmd.Parameters.AddWithValue("@employmentStatus", employee.EmploymentStatus);
+
+                            employee.EmployeeId = Convert.ToInt32(empCmd.ExecuteScalar());
+                        }
+
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
-
-            employee.EmployeeId = nextEmployeeId;
-            employee.UserId = nextEmployeeId;
-
-            nextEmployeeId++;
-
-            employees.Add(employee);
-
-            return true;
         }
 
         // GET ALL EMPLOYEES
         public static List<Employee> GetAllEmployees()
         {
-            return new List<Employee>(employees);
+            List<Employee> employees = new List<Employee>();
+
+            const string query = @"
+                SELECT e.employeeId, e.userId, e.firstName, e.middleName, e.lastName,
+                       e.nameExtension, e.positionId, e.contactInfo, e.employmentStatus,
+                       u.username, u.passwordHash
+                FROM employeestb e
+                INNER JOIN userstb u ON e.userId = u.userId
+                ORDER BY e.employeeId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            using (MySqlDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    employees.Add(MapEmployee(reader));
+                }
+            }
+
+            return employees;
         }
 
         // FIND EMPLOYEE BY ID
         public static Employee GetEmployeeById(int employeeId)
         {
-            foreach (Employee emp in employees)
+            const string query = @"
+                SELECT e.employeeId, e.userId, e.firstName, e.middleName, e.lastName,
+                       e.nameExtension, e.positionId, e.contactInfo, e.employmentStatus,
+                       u.username, u.passwordHash
+                FROM employeestb e
+                INNER JOIN userstb u ON e.userId = u.userId
+                WHERE e.employeeId = @employeeId
+                LIMIT 1;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
             {
-                if (emp.EmployeeId == employeeId)
+                cmd.Parameters.AddWithValue("@employeeId", employeeId);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
                 {
-                    return emp;
+                    if (reader.Read())
+                    {
+                        return MapEmployee(reader);
+                    }
                 }
             }
 
@@ -3496,11 +3787,29 @@ namespace tagUMpay
         // FIND EMPLOYEE BY USERNAME
         public static Employee GetEmployeeByUsername(string username)
         {
-            foreach (Employee emp in employees)
+            if (string.IsNullOrWhiteSpace(username))
+                return null;
+
+            const string query = @"
+                SELECT e.employeeId, e.userId, e.firstName, e.middleName, e.lastName,
+                       e.nameExtension, e.positionId, e.contactInfo, e.employmentStatus,
+                       u.username, u.passwordHash
+                FROM employeestb e
+                INNER JOIN userstb u ON e.userId = u.userId
+                WHERE u.username = @username AND u.role = 'Employee'
+                LIMIT 1;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
             {
-                if (emp.Username == username)
+                cmd.Parameters.AddWithValue("@username", username.Trim());
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
                 {
-                    return emp;
+                    if (reader.Read())
+                    {
+                        return MapEmployee(reader);
+                    }
                 }
             }
 
@@ -3510,40 +3819,100 @@ namespace tagUMpay
         // UPDATE EMPLOYEE
         public static bool UpdateEmployee(Employee updatedEmployee)
         {
-            foreach (Employee emp in employees)
+            if (updatedEmployee == null)
+                return false;
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
             {
-                if (emp.EmployeeId == updatedEmployee.EmployeeId)
+                // Ensure username is not used by another account
+                const string checkUserQuery = @"
+                    SELECT COUNT(*) FROM userstb
+                    WHERE username = @username AND userId <> @userId;";
+
+                using (MySqlCommand checkCmd = new MySqlCommand(checkUserQuery, conn))
                 {
-                    // Check if another employee uses the username
-                    foreach (Employee other in employees)
+                    checkCmd.Parameters.AddWithValue("@username", updatedEmployee.Username.Trim());
+                    checkCmd.Parameters.AddWithValue("@userId", updatedEmployee.UserId);
+
+                    long existingCount = Convert.ToInt64(checkCmd.ExecuteScalar());
+                    if (existingCount > 0)
+                        return false;
+                }
+
+                // Verify position exists
+                const string checkPosQuery =
+                    "SELECT COUNT(*) FROM positionstb WHERE positionId = @positionId;";
+
+                using (MySqlCommand posCmd = new MySqlCommand(checkPosQuery, conn))
+                {
+                    posCmd.Parameters.AddWithValue("@positionId", updatedEmployee.PositionId);
+                    if (Convert.ToInt64(posCmd.ExecuteScalar()) == 0)
+                        return false;
+                }
+
+                using (MySqlTransaction transaction = conn.BeginTransaction())
+                {
+                    try
                     {
-                        if (other.EmployeeId != emp.EmployeeId &&
-                            other.Username == updatedEmployee.Username)
+                        const string updateEmpQuery = @"
+                            UPDATE employeestb
+                            SET firstName = @firstName,
+                                middleName = @middleName,
+                                lastName = @lastName,
+                                nameExtension = @nameExtension,
+                                fullName = @fullName,
+                                positionId = @positionId,
+                                contactInfo = @contactInfo,
+                                employmentStatus = @employmentStatus
+                            WHERE employeeId = @employeeId;";
+
+                        using (MySqlCommand empCmd = new MySqlCommand(updateEmpQuery, conn, transaction))
                         {
-                            return false;
+                            empCmd.Parameters.AddWithValue("@firstName", updatedEmployee.FirstName.Trim());
+                            empCmd.Parameters.AddWithValue("@middleName", updatedEmployee.MiddleName.Trim());
+                            empCmd.Parameters.AddWithValue("@lastName", updatedEmployee.LastName.Trim());
+                            empCmd.Parameters.AddWithValue("@nameExtension", updatedEmployee.NameExtension.Trim());
+                            empCmd.Parameters.AddWithValue("@fullName", updatedEmployee.FullName);
+                            empCmd.Parameters.AddWithValue("@positionId", updatedEmployee.PositionId);
+                            empCmd.Parameters.AddWithValue("@contactInfo", updatedEmployee.ContactInfo.Trim());
+                            empCmd.Parameters.AddWithValue("@employmentStatus", updatedEmployee.EmploymentStatus);
+                            empCmd.Parameters.AddWithValue("@employeeId", updatedEmployee.EmployeeId);
+
+                            int rowsAffected = empCmd.ExecuteNonQuery();
+                            if (rowsAffected == 0)
+                            {
+                                transaction.Rollback();
+                                return false;
+                            }
                         }
+
+                        bool hasNewPassword = !string.IsNullOrWhiteSpace(updatedEmployee.PasswordHash);
+                        string updateUserQuery = hasNewPassword
+                            ? "UPDATE userstb SET username = @username, passwordHash = @passwordHash WHERE userId = @userId;"
+                            : "UPDATE userstb SET username = @username WHERE userId = @userId;";
+
+                        using (MySqlCommand userCmd = new MySqlCommand(updateUserQuery, conn, transaction))
+                        {
+                            userCmd.Parameters.AddWithValue("@username", updatedEmployee.Username.Trim());
+                            userCmd.Parameters.AddWithValue("@userId", updatedEmployee.UserId);
+                            if (hasNewPassword)
+                            {
+                                userCmd.Parameters.AddWithValue("@passwordHash", updatedEmployee.PasswordHash);
+                            }
+
+                            userCmd.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                        return true;
                     }
-
-                    emp.FirstName = updatedEmployee.FirstName;
-                    emp.MiddleName = updatedEmployee.MiddleName;
-                    emp.LastName = updatedEmployee.LastName;
-                    emp.NameExtension = updatedEmployee.NameExtension;
-                    emp.PositionId = updatedEmployee.PositionId;
-                    emp.ContactInfo = updatedEmployee.ContactInfo;
-                    emp.EmploymentStatus = updatedEmployee.EmploymentStatus;
-                    emp.Username = updatedEmployee.Username;
-
-                    // Only update password if a new one was entered
-                    if (!string.IsNullOrWhiteSpace(updatedEmployee.PasswordHash))
+                    catch
                     {
-                        emp.PasswordHash = updatedEmployee.PasswordHash;
+                        transaction.Rollback();
+                        throw;
                     }
-
-                    return true;
                 }
             }
-
-            return false;
         }
 
         // DELETE EMPLOYEE
@@ -3555,29 +3924,68 @@ namespace tagUMpay
                 return false;
             }
 
-            Employee employee = GetEmployeeById(employeeId);
-
-            if (employee != null)
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
             {
-                employees.Remove(employee);
-                return true;
-            }
+                int userId = 0;
 
-            return false;
+                const string findUserQuery =
+                    "SELECT userId FROM employeestb WHERE employeeId = @employeeId LIMIT 1;";
+
+                using (MySqlCommand findCmd = new MySqlCommand(findUserQuery, conn))
+                {
+                    findCmd.Parameters.AddWithValue("@employeeId", employeeId);
+                    object result = findCmd.ExecuteScalar();
+                    if (result == null || result == DBNull.Value)
+                        return false;
+
+                    userId = Convert.ToInt32(result);
+                }
+
+                // Deleting from userstb cascades to employeestb, attendancerecordstb, and payrollrecordstb.
+                const string deleteUserQuery =
+                    "DELETE FROM userstb WHERE userId = @userId;";
+
+                using (MySqlCommand deleteCmd = new MySqlCommand(deleteUserQuery, conn))
+                {
+                    deleteCmd.Parameters.AddWithValue("@userId", userId);
+                    return deleteCmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        private static Employee MapEmployee(MySqlDataReader reader)
+        {
+            int middleOrdinal = reader.GetOrdinal("middleName");
+            int extOrdinal = reader.GetOrdinal("nameExtension");
+
+            return new Employee
+            {
+                EmployeeId = reader.GetInt32("employeeId"),
+                UserId = reader.GetInt32("userId"),
+                FirstName = reader.GetString("firstName"),
+                MiddleName = reader.IsDBNull(middleOrdinal) ? "" : reader.GetString(middleOrdinal),
+                LastName = reader.GetString("lastName"),
+                NameExtension = reader.IsDBNull(extOrdinal) ? "" : reader.GetString(extOrdinal),
+                PositionId = reader.GetInt32("positionId"),
+                ContactInfo = reader.GetString("contactInfo"),
+                EmploymentStatus = reader.GetString("employmentStatus"),
+                Username = reader.GetString("username"),
+                PasswordHash = reader.GetString("passwordHash")
+            };
         }
     }
-}
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\PayrollRecord.cs 
 ========================================== 
-﻿
-using System;
+﻿using System;
 
 namespace tagUMpay
 {
     public class PayrollRecord
     {
+        public int PayrollId { get; set; }
+
         public int EmployeeId { get; set; }
 
         public string EmployeeName { get; set; }
@@ -3600,26 +4008,18 @@ namespace tagUMpay
 
         public decimal GrossPay { get; set; }
     }
-}
-
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\PayrollRecordManager.cs 
 ========================================== 
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Linq;
+using MySql.Data.MySqlClient;
 
 namespace tagUMpay
 {
     public static class PayrollRecordManager
     {
-        // TEMPORARY IN-MEMORY STORAGE.
-        // This list will be replaced with MySQL queries later.
-        private static List<PayrollRecord> payrollRecords =
-            new List<PayrollRecord>();
-
         // SAVE PAYROLL RECORD
         public static bool SaveRecord(PayrollRecord newRecord)
         {
@@ -3630,36 +4030,95 @@ namespace tagUMpay
                 return false;
             }
 
-            // Prevent duplicate payroll for the same employee
-            // and the same payroll period.
-            bool alreadyExists = payrollRecords.Any(record =>
-                record.EmployeeId == newRecord.EmployeeId &&
-                record.PeriodFrom.Date == newRecord.PeriodFrom.Date &&
-                record.PeriodTo.Date == newRecord.PeriodTo.Date);
-
-            if (alreadyExists)
+            // Prevent duplicate payroll for the same employee and payroll period.
+            if (PayrollExists(newRecord.EmployeeId, newRecord.PeriodFrom, newRecord.PeriodTo))
             {
                 return false;
             }
 
-            payrollRecords.Add(newRecord);
+            const string insertQuery = @"
+                INSERT INTO payrollrecordstb
+                (employeeId, periodFrom, periodTo, daysWorked, daysPaidLeave, daysAbsent,
+                 overtimeHours, basicPay, overtimePay, grossPay)
+                VALUES
+                (@employeeId, @periodFrom, @periodTo, @daysWorked, @daysPaidLeave, @daysAbsent,
+                 @overtimeHours, @basicPay, @overtimePay, @grossPay);
+                SELECT LAST_INSERT_ID();";
 
-            return true;
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(insertQuery, conn))
+            {
+                cmd.Parameters.AddWithValue("@employeeId", newRecord.EmployeeId);
+                cmd.Parameters.AddWithValue("@periodFrom", newRecord.PeriodFrom.Date);
+                cmd.Parameters.AddWithValue("@periodTo", newRecord.PeriodTo.Date);
+                cmd.Parameters.AddWithValue("@daysWorked", newRecord.DaysWorked);
+                cmd.Parameters.AddWithValue("@daysPaidLeave", newRecord.DaysPaidLeave);
+                cmd.Parameters.AddWithValue("@daysAbsent", newRecord.DaysAbsent);
+                cmd.Parameters.AddWithValue("@overtimeHours", newRecord.OvertimeHours);
+                cmd.Parameters.AddWithValue("@basicPay", newRecord.BasicPay);
+                cmd.Parameters.AddWithValue("@overtimePay", newRecord.OvertimePay);
+                cmd.Parameters.AddWithValue("@grossPay", newRecord.GrossPay);
+
+                newRecord.PayrollId = Convert.ToInt32(cmd.ExecuteScalar());
+                return true;
+            }
         }
 
         // GET ALL PAYROLL RECORDS
         public static List<PayrollRecord> GetAllRecords()
         {
-            return new List<PayrollRecord>(payrollRecords);
+            List<PayrollRecord> records = new List<PayrollRecord>();
+
+            const string query = @"
+                SELECT p.payrollId, p.employeeId, e.fullName AS employeeName,
+                       p.periodFrom, p.periodTo, p.daysWorked, p.daysPaidLeave,
+                       p.daysAbsent, p.overtimeHours, p.basicPay, p.overtimePay, p.grossPay
+                FROM payrollrecordstb p
+                INNER JOIN employeestb e ON p.employeeId = e.employeeId
+                ORDER BY p.periodFrom DESC, p.employeeId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            using (MySqlDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    records.Add(MapPayrollRecord(reader));
+                }
+            }
+
+            return records;
         }
 
         // GET PAYROLL RECORDS BY EMPLOYEE
-        public static List<PayrollRecord> GetRecordsByEmployee(
-            int employeeId)
+        public static List<PayrollRecord> GetRecordsByEmployee(int employeeId)
         {
-            return payrollRecords
-                .Where(record => record.EmployeeId == employeeId)
-                .ToList();
+            List<PayrollRecord> records = new List<PayrollRecord>();
+
+            const string query = @"
+                SELECT p.payrollId, p.employeeId, e.fullName AS employeeName,
+                       p.periodFrom, p.periodTo, p.daysWorked, p.daysPaidLeave,
+                       p.daysAbsent, p.overtimeHours, p.basicPay, p.overtimePay, p.grossPay
+                FROM payrollrecordstb p
+                INNER JOIN employeestb e ON p.employeeId = e.employeeId
+                WHERE p.employeeId = @employeeId
+                ORDER BY p.periodFrom DESC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@employeeId", employeeId);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        records.Add(MapPayrollRecord(reader));
+                    }
+                }
+            }
+
+            return records;
         }
 
         // GET PAYROLL RECORDS BY PAY PERIOD
@@ -3667,11 +4126,33 @@ namespace tagUMpay
             DateTime fromDate,
             DateTime toDate)
         {
-            return payrollRecords
-                .Where(record =>
-                    record.PeriodFrom.Date == fromDate.Date &&
-                    record.PeriodTo.Date == toDate.Date)
-                .ToList();
+            List<PayrollRecord> records = new List<PayrollRecord>();
+
+            const string query = @"
+                SELECT p.payrollId, p.employeeId, e.fullName AS employeeName,
+                       p.periodFrom, p.periodTo, p.daysWorked, p.daysPaidLeave,
+                       p.daysAbsent, p.overtimeHours, p.basicPay, p.overtimePay, p.grossPay
+                FROM payrollrecordstb p
+                INNER JOIN employeestb e ON p.employeeId = e.employeeId
+                WHERE p.periodFrom = @fromDate AND p.periodTo = @toDate
+                ORDER BY p.employeeId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@fromDate", fromDate.Date);
+                cmd.Parameters.AddWithValue("@toDate", toDate.Date);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        records.Add(MapPayrollRecord(reader));
+                    }
+                }
+            }
+
+            return records;
         }
 
         // CHECK IF PAYROLL ALREADY EXISTS
@@ -3680,15 +4161,44 @@ namespace tagUMpay
             DateTime fromDate,
             DateTime toDate)
         {
-            return payrollRecords.Any(record =>
-                record.EmployeeId == employeeId &&
-                record.PeriodFrom.Date == fromDate.Date &&
-                record.PeriodTo.Date == toDate.Date);
+            const string query = @"
+                SELECT COUNT(*)
+                FROM payrollrecordstb
+                WHERE employeeId = @employeeId
+                  AND periodFrom = @fromDate
+                  AND periodTo = @toDate;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@employeeId", employeeId);
+                cmd.Parameters.AddWithValue("@fromDate", fromDate.Date);
+                cmd.Parameters.AddWithValue("@toDate", toDate.Date);
+
+                return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        private static PayrollRecord MapPayrollRecord(MySqlDataReader reader)
+        {
+            return new PayrollRecord
+            {
+                PayrollId = reader.GetInt32("payrollId"),
+                EmployeeId = reader.GetInt32("employeeId"),
+                EmployeeName = reader.GetString("employeeName"),
+                PeriodFrom = reader.GetDateTime("periodFrom").Date,
+                PeriodTo = reader.GetDateTime("periodTo").Date,
+                DaysWorked = reader.GetInt32("daysWorked"),
+                DaysPaidLeave = reader.GetInt32("daysPaidLeave"),
+                DaysAbsent = reader.GetInt32("daysAbsent"),
+                OvertimeHours = reader.GetDecimal("overtimeHours"),
+                BasicPay = reader.GetDecimal("basicPay"),
+                OvertimePay = reader.GetDecimal("overtimePay"),
+                GrossPay = reader.GetDecimal("grossPay")
+            };
         }
     }
-}
-
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\Position.cs 
 ========================================== 
@@ -3720,40 +4230,73 @@ namespace tagUMpay
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\PositionManager.cs 
 ========================================== 
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using MySql.Data.MySqlClient;
 
 namespace tagUMpay
 {
     public static class PositionManager
     {
-        private static List<Position> positions = new List<Position>
-        {
-            new Position(1, "Office Assistant", 550.00m, 85.94m),
-            new Position(2, "Administrative Assistant", 600.00m, 93.75m),
-            new Position(3, "HR Assistant", 650.00m, 101.56m),
-            new Position(4, "Accounting Clerk", 650.00m, 101.56m),
-            new Position(5, "Sales Associate", 600.00m, 93.75m),
-            new Position(6, "IT Support Specialist", 750.00m, 117.19m),
-            new Position(7, "Office Supervisor", 850.00m, 132.81m)
-        };
-
-        // Returns all available positions.
+        // Returns all available positions from MySQL.
         public static List<Position> GetAllPositions()
         {
-            return new List<Position>(positions);
+            List<Position> positions = new List<Position>();
+
+            const string query = @"
+                SELECT positionId, positionName, dailyRate, overtimeRate
+                FROM positionstb
+                ORDER BY positionId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            using (MySqlDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    positions.Add(new Position(
+                        reader.GetInt32("positionId"),
+                        reader.GetString("positionName"),
+                        reader.GetDecimal("dailyRate"),
+                        reader.GetDecimal("overtimeRate")
+                    ));
+                }
+            }
+
+            return positions;
         }
 
-        // Finds a position using its Position ID.
+        // Finds a position using its Position ID from MySQL.
         public static Position GetPositionById(int positionId)
         {
-            return positions.Find(
-                position => position.PositionId == positionId
-            );
+            const string query = @"
+                SELECT positionId, positionName, dailyRate, overtimeRate
+                FROM positionstb
+                WHERE positionId = @positionId
+                LIMIT 1;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@positionId", positionId);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        return new Position(
+                            reader.GetInt32("positionId"),
+                            reader.GetString("positionName"),
+                            reader.GetDecimal("dailyRate"),
+                            reader.GetDecimal("overtimeRate")
+                        );
+                    }
+                }
+            }
+
+            return null;
         }
     }
-}
-.
+}.
 ========================================== 
 FILE: C:\Users\user\Desktop\tagUMpay\Models\User.cs 
 ========================================== 

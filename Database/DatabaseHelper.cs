@@ -7,8 +7,8 @@ namespace tagUMpay
     {
         // Update Server, Port, Uid, or Pwd to match your local MySQL configuration.
         private static readonly string ConnectionString =
-            "Server=localhost;Port=3306;Database=tagumpaydb;Uid=root;Pwd=;";
-
+    "Server=localhost;Port=3306;Database=tagumpaydb;Uid=tagumpay_app;Pwd=tagumpay123;AllowPublicKeyRetrieval=True;SslMode=Preferred;";
+ 
         public static MySqlConnection GetConnection()
         {
             MySqlConnection connection = new MySqlConnection(ConnectionString);

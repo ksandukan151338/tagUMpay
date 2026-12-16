@@ -1,6 +1,7 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace tagUMpay
@@ -11,7 +12,9 @@ namespace tagUMpay
         private TextBox txtSearch;
         private DataGridView dgvEmployees;
 
+#pragma warning disable CS8618
         public DeleteEmployeeForm()
+#pragma warning restore CS8618
         {
             SetupUI();
             LoadEmployees();
@@ -35,7 +38,7 @@ namespace tagUMpay
 
             Label lblSearch = new Label
             {
-                Text = "Search Employee (Name or ID):",
+                Text = "Search Employee (Name, ID, or Position):",
                 Location = new Point(25, 75),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9)
@@ -71,7 +74,7 @@ namespace tagUMpay
 
             dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
             dgvEmployees.Columns.Add("FullName", "Full Name");
-            dgvEmployees.Columns.Add("PositionId", "Position ID");
+            dgvEmployees.Columns.Add("PositionName", "Position");
             dgvEmployees.Columns.Add("ContactInfo", "Contact");
             dgvEmployees.Columns.Add("EmploymentStatus", "Employment Status");
 
@@ -100,11 +103,22 @@ namespace tagUMpay
 
             string keyword = txtSearch.Text.Trim();
 
+            Dictionary<int, string> positionLookup = PositionManager
+                .GetAllPositions()
+                .ToDictionary(p => p.PositionId, p => p.PositionName);
+
             foreach (Employee emp in EmployeeManager.GetAllEmployees())
             {
+                string positionTitle = positionLookup.TryGetValue(emp.PositionId, out string? name)
+                    ? name
+                    : "Position #" + emp.PositionId;
+
                 bool matches =
                     emp.EmployeeId.ToString().Contains(keyword) ||
                     emp.FullName.IndexOf(
+                        keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    positionTitle.IndexOf(
                         keyword,
                         StringComparison.OrdinalIgnoreCase) >= 0;
 
@@ -113,7 +127,7 @@ namespace tagUMpay
                     int rowIndex = dgvEmployees.Rows.Add(
                         emp.EmployeeId,
                         emp.FullName,
-                        emp.PositionId,
+                        positionTitle,
                         emp.ContactInfo,
                         emp.EmploymentStatus
                     );
@@ -125,12 +139,12 @@ namespace tagUMpay
 
         // OPEN SELECTED EMPLOYEE DETAILS
         private void DgvEmployees_CellClick(
-            object sender, DataGridViewCellEventArgs e)
+            object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
                 return;
 
-            Employee selectedEmployee =
+            Employee? selectedEmployee =
                 dgvEmployees.Rows[e.RowIndex].Tag as Employee;
 
             if (selectedEmployee == null)
@@ -186,14 +200,27 @@ namespace tagUMpay
                 Font = new Font("Segoe UI", 9, FontStyle.Bold)
             };
 
+            Position? position = PositionManager.GetPositionById(selectedEmployee.PositionId);
+            string positionDisplay = position != null
+                ? position.PositionName
+                : "Position #" + selectedEmployee.PositionId;
+
+            string extensionDisplay = string.IsNullOrWhiteSpace(selectedEmployee.NameExtension)
+                ? "None"
+                : selectedEmployee.NameExtension;
+
+            string middleDisplay = string.IsNullOrWhiteSpace(selectedEmployee.MiddleName)
+                ? "None"
+                : selectedEmployee.MiddleName;
+
             string details =
                 "Employee ID: " + selectedEmployee.EmployeeId + "\n\n" +
                 "First Name: " + selectedEmployee.FirstName + "\n\n" +
-                "Middle Name: " + selectedEmployee.MiddleName + "\n\n" +
+                "Middle Name: " + middleDisplay + "\n\n" +
                 "Last Name: " + selectedEmployee.LastName + "\n\n" +
-                "Name Extension: " + selectedEmployee.NameExtension + "\n\n" +
+                "Name Extension: " + extensionDisplay + "\n\n" +
                 "Full Name: " + selectedEmployee.FullName + "\n\n" +
-                "Position ID: " + selectedEmployee.PositionId + "\n\n" +
+                "Position: " + positionDisplay + "\n\n" +
                 "Contact Information: " + selectedEmployee.ContactInfo + "\n\n" +
                 "Employment Status: " + selectedEmployee.EmploymentStatus + "\n\n" +
                 "Username: " + selectedEmployee.Username;
@@ -238,8 +265,19 @@ namespace tagUMpay
         }
 
         // DELETE CONFIRMATION
-        private void BtnDelete_Click(object sender, EventArgs e)
+        private void BtnDelete_Click(object? sender, EventArgs e)
         {
+            if (selectedEmployee.EmployeeId == 101)
+            {
+                MessageBox.Show(
+                    "The default sample employee record (Employee ID: 101) is protected and cannot be deleted.",
+                    "Protected Record",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
             DialogResult confirmation = MessageBox.Show(
                 "Are you sure you want to delete this employee?\n\n" +
                 "Employee ID: " + selectedEmployee.EmployeeId + "\n" +
@@ -251,26 +289,38 @@ namespace tagUMpay
 
             if (confirmation == DialogResult.Yes)
             {
-                bool result = EmployeeManager.DeleteEmployee(
-                    selectedEmployee.EmployeeId
-                );
-
-                if (result)
+                try
                 {
-                    MessageBox.Show(
-                        "Employee successfully deleted!",
-                        "Success",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information
+                    bool result = EmployeeManager.DeleteEmployee(
+                        selectedEmployee.EmployeeId
                     );
 
-                    Close();
+                    if (result)
+                    {
+                        MessageBox.Show(
+                            "Employee successfully deleted!",
+                            "Success",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+
+                        Close();
+                    }
+                    else
+                    {
+                        MessageBox.Show(
+                            "Unable to delete employee. Employee record not found.",
+                            "Delete Failed",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
                     MessageBox.Show(
-                        "Unable to delete employee. Employee record not found.",
-                        "Delete Failed",
+                        "Database error while deleting employee: " + ex.Message,
+                        "Delete Error",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -279,4 +329,3 @@ namespace tagUMpay
         }
     }
 }
-

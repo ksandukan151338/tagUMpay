@@ -1,17 +1,15 @@
-
-
 using System;
-using System.Linq;
 using System.Collections.Generic;
-using System.Windows.Forms;
 using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace tagUMpay
 {
     public partial class AttendanceRecordsForm : Form
     {
         private readonly bool isAdmin;
-        private readonly Employee currentEmployee;
+        private readonly Employee? currentEmployee;
 
         private List<Employee> attendanceEmployees =
             new List<Employee>();
@@ -26,7 +24,7 @@ namespace tagUMpay
         {
         }
 
-        public AttendanceRecordsForm(bool isAdmin, Employee employee)
+        public AttendanceRecordsForm(bool isAdmin, Employee? employee)
         {
             InitializeComponent();
 
@@ -39,6 +37,7 @@ namespace tagUMpay
             cmbRecEmployee.FormattingEnabled = true;
             cmbRecEmployee.Format += cmbRecEmployee_Format;
             cmbRecEmployee.TextUpdate += cmbRecEmployee_TextUpdate;
+            cmbRecEmployee.DropDownClosed += cmbRecEmployee_DropDownClosed;
 
             cmbStatus.Items.Clear();
             cmbStatus.Items.AddRange(new object[]
@@ -79,10 +78,10 @@ namespace tagUMpay
                 cmbEmployee.Visible = false;
 
                 // Reposition the From and To date filters to the left side
-                lblFrom.Location = new System.Drawing.Point(19, 12);
-                dtpFrom.Location = new System.Drawing.Point(19, lblFrom.Bottom + 6);
-                lblTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, 12);
-                dtpTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, lblTo.Bottom + 6);
+                lblFrom.Location = new Point(19, 12);
+                dtpFrom.Location = new Point(19, lblFrom.Bottom + 6);
+                lblTo.Location = new Point(dtpFrom.Right + 24, 12);
+                dtpTo.Location = new Point(dtpFrom.Right + 24, lblTo.Bottom + 6);
 
                 // Default the range to the full current month
                 dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -95,7 +94,7 @@ namespace tagUMpay
             LoadAttendanceRecords();
         }
 
-        private void cmbStatus_SelectedIndexChanged(object sender, EventArgs e)
+        private void cmbStatus_SelectedIndexChanged(object? sender, EventArgs e)
         {
             UpdateTimeInputForAction();
         }
@@ -124,30 +123,110 @@ namespace tagUMpay
         // LOAD EMPLOYEES INTO THE COMBOBOXES
         private void LoadEmployeeChoices()
         {
-            cmbEmployee.Items.Clear();
-            cmbEmployee.Items.Add("All Employees");
+            try
+            {
+                cmbEmployee.Items.Clear();
+                cmbEmployee.Items.Add("All Employees");
 
+                attendanceEmployees =
+                    EmployeeManager.GetAllEmployees();
+
+                foreach (Employee employee in attendanceEmployees)
+                {
+                    cmbEmployee.Items.Add(employee);
+                }
+
+                ResetRecEmployeeDropdown();
+
+                if (cmbEmployee.Items.Count > 0)
+                    cmbEmployee.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load employees from the database: " + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        private void ResetRecEmployeeDropdown()
+        {
+            isFilteringRecEmployee = true;
+
+            cmbRecEmployee.BeginUpdate();
             cmbRecEmployee.Items.Clear();
-
-            attendanceEmployees =
-                EmployeeManager.GetAllEmployees();
 
             foreach (Employee employee in attendanceEmployees)
             {
-                cmbEmployee.Items.Add(employee);
                 cmbRecEmployee.Items.Add(employee);
             }
 
-            if (cmbEmployee.Items.Count > 0)
-                cmbEmployee.SelectedIndex = 0;
+            cmbRecEmployee.EndUpdate();
 
             if (cmbRecEmployee.Items.Count > 0)
+            {
                 cmbRecEmployee.SelectedIndex = 0;
+            }
+            else
+            {
+                cmbRecEmployee.Text = string.Empty;
+            }
+
+            isFilteringRecEmployee = false;
+        }
+
+        private Employee? ResolveSelectedRecEmployee()
+        {
+            if (cmbRecEmployee.SelectedItem is Employee selectedEmployee)
+            {
+                return selectedEmployee;
+            }
+
+            string typed = cmbRecEmployee.Text.Trim();
+            if (string.IsNullOrWhiteSpace(typed))
+            {
+                return null;
+            }
+
+            // 1. Exact ID match
+            if (int.TryParse(typed, out int typedId))
+            {
+                Employee? byId = attendanceEmployees.FirstOrDefault(emp => emp.EmployeeId == typedId);
+                if (byId != null)
+                    return byId;
+            }
+
+            // 2. Exact formatted string ("101 - Juan D. Cruz") or exact FullName match
+            Employee? exactMatch = attendanceEmployees.FirstOrDefault(emp =>
+                string.Equals(
+                    emp.EmployeeId + " - " + emp.FullName,
+                    typed,
+                    StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(
+                    emp.FullName,
+                    typed,
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (exactMatch != null)
+                return exactMatch;
+
+            // 3. Unique partial match on ID or FullName
+            List<Employee> partialMatches = attendanceEmployees.Where(emp =>
+                emp.FullName.IndexOf(typed, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                emp.EmployeeId.ToString().Contains(typed)).ToList();
+
+            if (partialMatches.Count == 1)
+                return partialMatches[0];
+
+            return null;
         }
 
         // AUTOMATIC FILTERING
         private void FilterControls_ValueChanged(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
             LoadAttendanceRecords();
         }
@@ -157,57 +236,77 @@ namespace tagUMpay
         {
             dgvAttendance.Rows.Clear();
 
-            var records =
-                AttendanceRecordManager.GetRecordsByDateRange(
-                    dtpFrom.Value.Date,
-                    dtpTo.Value.Date
-                );
-
-            if (!isAdmin && currentEmployee != null)
+            if (dtpFrom.Value.Date > dtpTo.Value.Date)
             {
-                records = records.FindAll(record =>
-                    record.EmployeeId == currentEmployee.EmployeeId
-                );
-            }
-            else if (isAdmin &&
-                     cmbEmployee.SelectedItem is Employee selectedEmployee)
-            {
-                records = records.FindAll(record =>
-                    record.EmployeeId == selectedEmployee.EmployeeId
-                );
+                UpdateAttendanceSummary(new List<AttendanceRecord>());
+                return;
             }
 
-            records = records
-                .OrderBy(record => record.AttendanceDate)
-                .ToList();
-
-            foreach (AttendanceRecord record in records)
+            try
             {
-                Employee emp =
-                    EmployeeManager.GetEmployeeById(record.EmployeeId);
+                var records =
+                    AttendanceRecordManager.GetRecordsByDateRange(
+                        dtpFrom.Value.Date,
+                        dtpTo.Value.Date
+                    );
 
-                string employeeName =
-                    emp != null ? emp.FullName : "Unknown Employee";
+                if (!isAdmin && currentEmployee != null)
+                {
+                    records = records.FindAll(record =>
+                        record.EmployeeId == currentEmployee.EmployeeId
+                    );
+                }
+                else if (isAdmin &&
+                         cmbEmployee.SelectedItem is Employee selectedEmployee)
+                {
+                    records = records.FindAll(record =>
+                        record.EmployeeId == selectedEmployee.EmployeeId
+                    );
+                }
 
-                string timeIn = record.TimeIn.HasValue
-                    ? record.TimeIn.Value.ToString("hh:mm tt")
-                    : "--";
+                records = records
+                    .OrderBy(record => record.AttendanceDate)
+                    .ToList();
 
-                string timeOut = record.TimeOut.HasValue
-                    ? record.TimeOut.Value.ToString("hh:mm tt")
-                    : "--";
+                Dictionary<int, string> employeeNames = EmployeeManager
+                    .GetAllEmployees()
+                    .ToDictionary(emp => emp.EmployeeId, emp => emp.FullName);
 
-                dgvAttendance.Rows.Add(
-                    record.AttendanceDate.ToString("yyyy-MM-dd"),
-                    employeeName,
-                    timeIn,
-                    timeOut,
-                    record.OvertimeHours.ToString("0.00"),
-                    record.Status
+                foreach (AttendanceRecord record in records)
+                {
+                    string employeeName = employeeNames.TryGetValue(record.EmployeeId, out string? name)
+                        ? name
+                        : "Unknown Employee";
+
+                    string timeIn = record.TimeIn.HasValue
+                        ? record.TimeIn.Value.ToString("hh:mm tt")
+                        : "--";
+
+                    string timeOut = record.TimeOut.HasValue
+                        ? record.TimeOut.Value.ToString("hh:mm tt")
+                        : "--";
+
+                    dgvAttendance.Rows.Add(
+                        record.AttendanceDate.ToString("yyyy-MM-dd"),
+                        employeeName,
+                        timeIn,
+                        timeOut,
+                        record.OvertimeHours.ToString("0.00"),
+                        record.Status
+                    );
+                }
+
+                UpdateAttendanceSummary(records);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load attendance records: " + ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
                 );
             }
-
-            UpdateAttendanceSummary(records);
         }
 
         // UPDATE DAYS WORKED AND ABSENCES
@@ -239,7 +338,7 @@ namespace tagUMpay
         }
 
         // SAVE ATTENDANCE RECORD
-        private void btnSave_Click(object sender, EventArgs e)
+        private void btnSave_Click(object? sender, EventArgs e)
         {
             if (!isAdmin)
             {
@@ -253,44 +352,136 @@ namespace tagUMpay
                 return;
             }
 
-            if (!(cmbRecEmployee.SelectedItem is Employee selectedEmployee))
+            Employee? selectedEmployee = ResolveSelectedRecEmployee();
+
+            if (selectedEmployee == null)
             {
                 MessageBox.Show(
-                    "Please select an employee from the dropdown.",
+                    "Please select or enter a valid employee from the list.",
                     "Invalid Employee",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
 
+                cmbRecEmployee.Focus();
                 return;
             }
 
             string action = cmbStatus.Text;
             DateTime attendanceDate = dtpRecDate.Value.Date;
 
-            AttendanceRecord existingRecord =
-                AttendanceRecordManager.GetRecordsByEmployee(
-                    selectedEmployee.EmployeeId
-                ).Find(record =>
-                    record.AttendanceDate.Date == attendanceDate
-                );
-
-            AttendanceRecord newRecord = new AttendanceRecord
+            try
             {
-                EmployeeId = selectedEmployee.EmployeeId,
-                AttendanceDate = attendanceDate
-            };
+                AttendanceRecord? existingRecord =
+                    AttendanceRecordManager.GetRecordsByEmployee(
+                        selectedEmployee.EmployeeId
+                    ).Find(record =>
+                        record.AttendanceDate.Date == attendanceDate
+                    );
 
-            // TIME IN
-            if (action == "Time In")
-            {
-                if (existingRecord != null &&
-                    existingRecord.Status == "Present" &&
-                    existingRecord.TimeIn != null)
+                AttendanceRecord newRecord = new AttendanceRecord
+                {
+                    EmployeeId = selectedEmployee.EmployeeId,
+                    AttendanceDate = attendanceDate
+                };
+
+                // TIME IN
+                if (action == "Time In")
+                {
+                    if (existingRecord != null &&
+                        existingRecord.Status == "Present" &&
+                        existingRecord.TimeIn != null)
+                    {
+                        MessageBox.Show(
+                            "This employee already has a Time In record for this date.",
+                            "Duplicate Time In",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        return;
+                    }
+
+                    newRecord.Status = "Present";
+
+                    newRecord.TimeIn =
+                        attendanceDate.Add(dtpTime.Value.TimeOfDay);
+
+                    // Preserve an existing Time Out if one is present.
+                    if (existingRecord != null &&
+                        existingRecord.Status == "Present")
+                    {
+                        newRecord.TimeOut = existingRecord.TimeOut;
+                    }
+                }
+
+                // TIME OUT
+                else if (action == "Time Out")
+                {
+                    if (existingRecord == null ||
+                        existingRecord.Status != "Present" ||
+                        existingRecord.TimeIn == null)
+                    {
+                        MessageBox.Show(
+                            "The employee must have a Time In record before recording Time Out.",
+                            "Missing Time In",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        return;
+                    }
+
+                    if (existingRecord.TimeOut != null)
+                    {
+                        MessageBox.Show(
+                            "This employee already has a Time Out record for this date.",
+                            "Duplicate Time Out",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        return;
+                    }
+
+                    DateTime selectedTimeOut =
+                        attendanceDate.Add(dtpTime.Value.TimeOfDay);
+
+                    if (selectedTimeOut <= existingRecord.TimeIn.Value)
+                    {
+                        MessageBox.Show(
+                            "Time Out cannot be earlier than or equal to Time In.",
+                            "Invalid Time",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+
+                        return;
+                    }
+
+                    newRecord.Status = "Present";
+
+                    // Preserve the existing Time In.
+                    newRecord.TimeIn = existingRecord.TimeIn;
+                    newRecord.TimeOut = selectedTimeOut;
+                }
+
+                // MARK ABSENT
+                else if (action == "Mark Absent")
+                {
+                    newRecord.Status = "Absent";
+                }
+
+                // MARK PAID LEAVE
+                else if (action == "Paid Leave")
+                {
+                    newRecord.Status = "Paid Leave";
+                }
+                else
                 {
                     MessageBox.Show(
-                        "This employee already has a Time In record for this date.",
-                        "Duplicate Time In",
+                        "Please select a valid attendance action.",
+                        "Invalid Action",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
                     );
@@ -298,114 +489,37 @@ namespace tagUMpay
                     return;
                 }
 
-                newRecord.Status = "Present";
+                bool result =
+                    AttendanceRecordManager.SaveRecord(newRecord);
 
-                newRecord.TimeIn =
-                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
-
-                // Preserve an existing Time Out if one is present.
-                if (existingRecord != null &&
-                    existingRecord.Status == "Present")
-                {
-                    newRecord.TimeOut = existingRecord.TimeOut;
-                }
-            }
-
-            // TIME OUT
-            else if (action == "Time Out")
-            {
-                if (existingRecord == null ||
-                    existingRecord.Status != "Present" ||
-                    existingRecord.TimeIn == null)
+                if (result)
                 {
                     MessageBox.Show(
-                        "The employee must have a Time In record before recording Time Out.",
-                        "Missing Time In",
+                        action + " successfully recorded for " +
+                        selectedEmployee.FullName + ".",
+                        "Attendance Saved",
                         MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
+                        MessageBoxIcon.Information
                     );
 
-                    return;
+                    LoadAttendanceRecords();
+                    ClearRecordFields();
                 }
-
-                if (existingRecord.TimeOut != null)
+                else
                 {
                     MessageBox.Show(
-                        "This employee already has a Time Out record for this date.",
-                        "Duplicate Time Out",
+                        "Unable to save attendance. Please check the selected times.",
+                        "Save Failed",
                         MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
+                        MessageBoxIcon.Error
                     );
-
-                    return;
                 }
-
-                DateTime selectedTimeOut =
-                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
-
-                if (selectedTimeOut <= existingRecord.TimeIn.Value)
-                {
-                    MessageBox.Show(
-                        "Time Out cannot be earlier than or equal to Time In.",
-                        "Invalid Time",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-
-                    return;
-                }
-
-                newRecord.Status = "Present";
-
-                // Preserve the existing Time In.
-                newRecord.TimeIn = existingRecord.TimeIn;
-                newRecord.TimeOut = selectedTimeOut;
             }
-
-            // MARK ABSENT
-            else if (action == "Mark Absent")
-            {
-                newRecord.Status = "Absent";
-            }
-
-            // MARK PAID LEAVE
-            else if (action == "Paid Leave")
-            {
-                newRecord.Status = "Paid Leave";
-            }
-            else
+            catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Please select a valid attendance action.",
-                    "Invalid Action",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-
-                return;
-            }
-
-            bool result =
-                AttendanceRecordManager.SaveRecord(newRecord);
-
-            if (result)
-            {
-                MessageBox.Show(
-                    action + " successfully recorded for " +
-                    selectedEmployee.FullName + ".",
-                    "Attendance Saved",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-
-                LoadAttendanceRecords();
-                ClearRecordFields();
-            }
-            else
-            {
-                MessageBox.Show(
-                    "Unable to save attendance. Please check the selected times.",
-                    "Save Failed",
+                    "Database error while saving attendance: " + ex.Message,
+                    "Save Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -413,15 +527,14 @@ namespace tagUMpay
         }
 
         // CLEAR RECORD INPUTS
-        private void btnClear_Click(object sender, EventArgs e)
+        private void btnClear_Click(object? sender, EventArgs e)
         {
             ClearRecordFields();
         }
 
         private void ClearRecordFields()
         {
-            if (cmbRecEmployee.Items.Count > 0)
-                cmbRecEmployee.SelectedIndex = 0;
+            ResetRecEmployeeDropdown();
 
             dtpRecDate.Value = DateTime.Today;
             cmbStatus.SelectedIndex = 0;
@@ -432,7 +545,7 @@ namespace tagUMpay
         }
 
         private void cmbRecEmployee_Format(
-            object sender, ListControlConvertEventArgs e)
+            object? sender, ListControlConvertEventArgs e)
         {
             if (e.ListItem is Employee employee)
             {
@@ -441,8 +554,18 @@ namespace tagUMpay
             }
         }
 
+        private void cmbRecEmployee_DropDownClosed(object? sender, EventArgs e)
+        {
+            if (cmbRecEmployee.SelectedItem is Employee chosen)
+            {
+                isFilteringRecEmployee = true;
+                cmbRecEmployee.Text = chosen.EmployeeId + " - " + chosen.FullName;
+                isFilteringRecEmployee = false;
+            }
+        }
+
         private void cmbRecEmployee_TextUpdate(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
             if (isFilteringRecEmployee)
                 return;
@@ -457,6 +580,10 @@ namespace tagUMpay
                         StringComparison.OrdinalIgnoreCase) >= 0
                     ||
                     employee.EmployeeId.ToString().Contains(searchText)
+                    ||
+                    (employee.EmployeeId + " - " + employee.FullName).IndexOf(
+                        searchText,
+                        StringComparison.OrdinalIgnoreCase) >= 0
                 ).ToList();
 
             isFilteringRecEmployee = true;
@@ -488,11 +615,11 @@ namespace tagUMpay
         }
 
         private void dtpRecDate_ValueChanged(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
         }
 
-        private void label1_Click(object sender, EventArgs e)
+        private void label1_Click(object? sender, EventArgs e)
         {
         }
     }
