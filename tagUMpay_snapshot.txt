@@ -1,0 +1,3806 @@
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Program.cs 
+========================================== 
+using System;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    internal static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new LoginForm());
+        }
+    }
+}
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Database\tagUMpayDB_schema.sql 
+========================================== 
+/*
+SQLyog Community v13.1.5  (64 bit)
+MySQL - 8.1.0 : Database - tagumpaydb
+*********************************************************************
+*/
+
+/*!40101 SET NAMES utf8 */;
+
+/*!40101 SET SQL_MODE=''*/;
+
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/`tagumpaydb` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+
+USE `tagumpaydb`;
+
+/*Table structure for table `adminstb` */
+
+DROP TABLE IF EXISTS `adminstb`;
+
+CREATE TABLE `adminstb` (
+  `adminId` int NOT NULL AUTO_INCREMENT,
+  `userId` int NOT NULL,
+  PRIMARY KEY (`adminId`),
+  UNIQUE KEY `userId` (`userId`),
+  CONSTRAINT `FK_Admins_Users` FOREIGN KEY (`userId`) REFERENCES `userstb` (`userId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `adminstb` */
+
+/*Table structure for table `attendancerecordstb` */
+
+DROP TABLE IF EXISTS `attendancerecordstb`;
+
+CREATE TABLE `attendancerecordstb` (
+  `attendanceId` int NOT NULL AUTO_INCREMENT,
+  `employeeId` int NOT NULL,
+  `attendanceDate` date NOT NULL,
+  `timeIn` time DEFAULT NULL,
+  `timeOut` time DEFAULT NULL,
+  `status` varchar(20) NOT NULL,
+  PRIMARY KEY (`attendanceId`),
+  KEY `FK_Attendance_Employees` (`employeeId`),
+  CONSTRAINT `FK_Attendance_Employees` FOREIGN KEY (`employeeId`) REFERENCES `employeestb` (`employeeId`) ON DELETE CASCADE,
+  CONSTRAINT `CHK_Attendance_Status` CHECK ((`status` in (_utf8mb3'Present',_utf8mb3'Absent')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `attendancerecordstb` */
+
+/*Table structure for table `employeestb` */
+
+DROP TABLE IF EXISTS `employeestb`;
+
+CREATE TABLE `employeestb` (
+  `employeeId` int NOT NULL AUTO_INCREMENT,
+  `userId` int NOT NULL,
+  `fullName` varchar(150) NOT NULL,
+  `positionId` int NOT NULL,
+  `contactInfo` varchar(100) NOT NULL,
+  `employmentStatus` varchar(30) NOT NULL DEFAULT 'Regular',
+  PRIMARY KEY (`employeeId`),
+  UNIQUE KEY `userId` (`userId`),
+  KEY `FK_Employees_Positions` (`positionId`),
+  CONSTRAINT `FK_Employees_Positions` FOREIGN KEY (`positionId`) REFERENCES `positionstb` (`positionId`),
+  CONSTRAINT `FK_Employees_Users` FOREIGN KEY (`userId`) REFERENCES `userstb` (`userId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `employeestb` */
+
+/*Table structure for table `payrollrecordstb` */
+
+DROP TABLE IF EXISTS `payrollrecordstb`;
+
+CREATE TABLE `payrollrecordstb` (
+  `payrollId` int NOT NULL AUTO_INCREMENT,
+  `employeeId` int NOT NULL,
+  `payrollPeriod` date NOT NULL,
+  `daysWorked` int NOT NULL,
+  `daysAbsent` int NOT NULL,
+  `overtimeHours` decimal(5,2) NOT NULL,
+  `basicPay` decimal(12,2) NOT NULL,
+  `overtimePay` decimal(12,2) NOT NULL,
+  `grossPay` decimal(12,2) NOT NULL,
+  PRIMARY KEY (`payrollId`),
+  KEY `FK_Payroll_Employees` (`employeeId`),
+  CONSTRAINT `FK_Payroll_Employees` FOREIGN KEY (`employeeId`) REFERENCES `employeestb` (`employeeId`) ON DELETE CASCADE,
+  CONSTRAINT `CHK_Payroll_BasicPay` CHECK ((`basicPay` >= 0)),
+  CONSTRAINT `CHK_Payroll_DaysAbsent` CHECK ((`daysAbsent` >= 0)),
+  CONSTRAINT `CHK_Payroll_DaysWorked` CHECK ((`daysWorked` >= 0)),
+  CONSTRAINT `CHK_Payroll_GrossPay` CHECK ((`grossPay` >= 0)),
+  CONSTRAINT `CHK_Payroll_OvertimeHours` CHECK ((`overtimeHours` >= 0)),
+  CONSTRAINT `CHK_Payroll_OvertimePay` CHECK ((`overtimePay` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `payrollrecordstb` */
+
+/*Table structure for table `positionstb` */
+
+DROP TABLE IF EXISTS `positionstb`;
+
+CREATE TABLE `positionstb` (
+  `positionId` int NOT NULL AUTO_INCREMENT,
+  `positionName` varchar(100) NOT NULL,
+  `dailyRate` decimal(10,2) NOT NULL,
+  `overtimeRate` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`positionId`),
+  UNIQUE KEY `positionName` (`positionName`),
+  CONSTRAINT `CHK_Positions_DailyRate` CHECK ((`dailyRate` >= 0)),
+  CONSTRAINT `CHK_Positions_OvertimeRate` CHECK ((`overtimeRate` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `positionstb` */
+
+/*Table structure for table `userstb` */
+
+DROP TABLE IF EXISTS `userstb`;
+
+CREATE TABLE `userstb` (
+  `userId` int NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) NOT NULL,
+  `passwordHash` varchar(255) NOT NULL,
+  `role` varchar(20) NOT NULL,
+  PRIMARY KEY (`userId`),
+  UNIQUE KEY `username` (`username`),
+  CONSTRAINT `CHK_Users_Role` CHECK ((`role` in (_utf8mb3'Admin',_utf8mb3'Employee')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+/*Data for the table `userstb` */
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\AddEmployeeForm.cs 
+========================================== 
+﻿
+
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class AddEmployeeForm : Form
+    {
+        private TextBox txtFirstName;
+        private TextBox txtMiddleName;
+        private TextBox txtLastName;
+        private TextBox txtOtherExtension;
+        private ComboBox cmbExtension;
+        private TextBox txtPositionId;
+        private TextBox txtContactInfo;
+        private TextBox txtUsername;
+        private TextBox txtPassword;
+
+        private ComboBox cmbStatus;
+
+
+        private Button btnSave;
+        private Button btnCancel;
+
+        private Panel pnlContent;
+
+        public AddEmployeeForm()
+        {
+            SetupUI();
+        }
+
+        private void CmbExtension_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            bool isOther = cmbExtension.SelectedItem?.ToString() == "Other";
+
+            txtOtherExtension.Visible = isOther;
+            txtOtherExtension.Enabled = isOther;
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Add Employee";
+            Size = new Size(450, 650);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+
+            pnlContent = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                AutoScrollMinSize = new Size(0, 820)
+            };
+
+            Controls.Add(pnlContent);
+
+            // Form Title
+            Label lblTitle = new Label
+            {
+                Text = "Add New Employee",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(30, 20),
+                AutoSize = true
+            };
+
+            pnlContent.Controls.Add(lblTitle);
+
+            // Required Fields Instruction
+            Label lblInstruction = new Label
+            {
+                Text = "* All fields marked with an asterisk (*) must be filled out.",
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(30, 55),
+                AutoSize = true
+            };
+
+            pnlContent.Controls.Add(lblInstruction);
+
+            // First Name
+            AddRequiredLabel("First Name", 30, 90);
+            txtFirstName = AddTextBox(30, 115);
+
+            // Middle Name
+            AddLabel("Middle Name (Optional)", 30, 155);
+            txtMiddleName = AddTextBox(30, 180);
+
+            // Last Name
+            AddRequiredLabel("Last Name", 30, 220);
+            txtLastName = AddTextBox(30, 245);
+
+            // Name Extension
+            AddLabel("Name Extension (Optional)", 30, 285);
+
+            cmbExtension = new ComboBox
+            {
+                Location = new Point(30, 310),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            cmbExtension.Items.AddRange(new object[]
+            {
+                "None", "Jr.", "Sr.", "II", "III", "IV", "Other"
+            });
+
+            cmbExtension.SelectedIndex = 0;
+            cmbExtension.SelectedIndexChanged += CmbExtension_SelectedIndexChanged;
+
+            pnlContent.Controls.Add(cmbExtension);
+
+            // Custom Extension
+            AddRequiredLabel("Enter Other Extension", 30, 345);
+
+            txtOtherExtension = AddTextBox(30, 370);
+            txtOtherExtension.Visible = false;
+            txtOtherExtension.Enabled = false;
+
+            // Position ID
+            AddRequiredLabel("Position ID", 30, 410);
+            txtPositionId = AddTextBox(30, 435);
+
+            // Contact Information
+            AddRequiredLabel("Contact Information", 30, 475);
+            txtContactInfo = AddTextBox(30, 500);
+
+            // Employment Status
+            AddRequiredLabel("Employment Status", 30, 540);
+
+            cmbStatus = new ComboBox
+            {
+                Location = new Point(30, 565),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            cmbStatus.Items.AddRange(new object[]
+            {
+                "Regular",
+                "Probationary",
+                "Contractual",
+                "Part-Time"
+            });
+
+            cmbStatus.SelectedIndex = 0;
+
+            pnlContent.Controls.Add(cmbStatus);
+
+            // Username
+            AddRequiredLabel("Username", 30, 605);
+            txtUsername = AddTextBox(30, 630);
+
+            // Password with embedded Eye toggle button
+            AddRequiredLabel("Password", 30, 670);
+            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
+                pnlContent,
+                new Point(30, 695),
+                360,
+                new Font("Segoe UI", 10)
+            );
+
+            // Save Button
+            btnSave = new Button
+            {
+                Text = "SAVE EMPLOYEE",
+                Location = new Point(30, 740),
+                Size = new Size(175, 40),
+                BackColor = Color.FromArgb(122, 28, 28),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnSave.Click += BtnSave_Click;
+
+            // Cancel Button
+            btnCancel = new Button
+            {
+                Text = "CANCEL",
+                Location = new Point(215, 740),
+                Size = new Size(175, 40),
+                BackColor = Color.LightGray,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnCancel.Click += (s, e) => Close();
+
+            pnlContent.Controls.Add(btnSave);
+            pnlContent.Controls.Add(btnCancel);
+            pnlContent.AutoScrollMinSize = new Size(0, 795);
+        }
+
+        // Creates a regular label for optional fields
+        private void AddLabel(string text, int x, int y)
+        {
+            Label label = new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            pnlContent.Controls.Add(label);
+        }
+
+        // Creates a label with a red asterisk
+        private void AddRequiredLabel(string text, int x, int y)
+        {
+            Label lbl = new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            Label lblAsterisk = new Label
+            {
+                Text = "*",
+                Location = new Point(
+                    x + TextRenderer.MeasureText(text, lbl.Font).Width,
+                    y
+                ),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = Color.Red
+            };
+
+            pnlContent.Controls.Add(lbl);
+            pnlContent.Controls.Add(lblAsterisk);
+        }
+
+        // Creates a textbox
+        private TextBox AddTextBox(int x, int y)
+        {
+            TextBox textBox = new TextBox
+            {
+                Location = new Point(x, y),
+                Width = 360,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            pnlContent.Controls.Add(textBox);
+
+            return textBox;
+        }
+
+        // SAVE EMPLOYEE
+        private void BtnSave_Click(object sender, EventArgs e)
+        {
+            // Check required fields
+            if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
+                string.IsNullOrWhiteSpace(txtLastName.Text) ||
+                string.IsNullOrWhiteSpace(txtPositionId.Text) ||
+                string.IsNullOrWhiteSpace(txtContactInfo.Text) ||
+                string.IsNullOrWhiteSpace(txtUsername.Text) ||
+                string.IsNullOrWhiteSpace(txtPassword.Text))
+            {
+                MessageBox.Show(
+                    "Please complete all required fields.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            // Check custom name extension
+            if (cmbExtension.SelectedItem?.ToString() == "Other" &&
+                string.IsNullOrWhiteSpace(txtOtherExtension.Text))
+            {
+                MessageBox.Show(
+                    "Please enter the custom name extension.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                txtOtherExtension.Focus();
+                return;
+            }
+
+            // Validate Position ID
+            int positionId;
+
+            if (!int.TryParse(txtPositionId.Text, out positionId) ||
+                positionId <= 0)
+            {
+                MessageBox.Show(
+                    "Please enter a valid Position ID.",
+                    "Invalid Position ID",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                txtPositionId.Focus();
+                return;
+            }
+
+            // Create new employee
+            Employee newEmployee = new Employee();
+
+            newEmployee.FirstName = txtFirstName.Text.Trim();
+            newEmployee.MiddleName = txtMiddleName.Text.Trim();
+            newEmployee.LastName = txtLastName.Text.Trim();
+
+            if (cmbExtension.SelectedItem?.ToString() == "Other")
+            {
+                newEmployee.NameExtension = txtOtherExtension.Text.Trim();
+            }
+            else if (cmbExtension.SelectedItem?.ToString() == "None")
+            {
+                newEmployee.NameExtension = "";
+            }
+            else
+            {
+                newEmployee.NameExtension =
+                    cmbExtension.SelectedItem?.ToString() ?? "";
+            }
+
+            newEmployee.PositionId = positionId;
+            newEmployee.ContactInfo = txtContactInfo.Text.Trim();
+            newEmployee.EmploymentStatus = cmbStatus.Text;
+            newEmployee.Username = txtUsername.Text.Trim();
+            newEmployee.PasswordHash = txtPassword.Text;
+
+            // Save employee
+            bool result = EmployeeManager.AddEmployee(newEmployee);
+
+            if (result)
+            {
+                MessageBox.Show(
+                    "Employee successfully added!\nEmployee ID: " +
+                    newEmployee.EmployeeId,
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+
+                Close();
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Username already exists. Please use another username.",
+                    "Duplicate Username",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
+        }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\AdminDashboardForm.cs 
+========================================== 
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class AdminDashboardForm : Form
+    {
+        private Admin currentAdmin;
+
+        public AdminDashboardForm(Admin admin)
+        {
+            currentAdmin = admin;
+            SetupUI();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Administrator Dashboard";
+            Size = new Size(620, 420);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+
+            Panel topPanel = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 60,
+                BackColor = Color.FromArgb(122, 28, 28)
+            };
+
+            Label lblTitle = new Label
+            {
+                Text = "Administrator Dashboard",
+                ForeColor = Color.FromArgb(201, 154, 46),
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 16)
+            };
+
+            Button btnLogout = new Button
+            {
+                Text = "Logout",
+                Location = new Point(500, 16),
+                Size = new Size(85, 28),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(122, 28, 28),
+                FlatStyle = FlatStyle.Flat
+            };
+            btnLogout.Click += (s, e) => Close();
+
+            topPanel.Controls.Add(lblTitle);
+            topPanel.Controls.Add(btnLogout);
+
+            Label lblWelcome = new Label
+            {
+                Text = "Logged in as: " + currentAdmin.Username + " (Admin ID: " + currentAdmin.AdminId + ")",
+                Font = new Font("Segoe UI", 10, FontStyle.Bold),
+                Location = new Point(25, 80),
+                AutoSize = true
+            };
+
+            Label lblPrompt = new Label
+            {
+                Text = "Select an administrative operation:",
+                Font = new Font("Segoe UI", 9.5f),
+                Location = new Point(25, 110),
+                AutoSize = true
+            };
+
+            Button btnAddEmp = CreateMenuButton("Add Employee", 25, 145);
+            btnAddEmp.Click += (s, e) => currentAdmin.addEmployee();
+
+            Button btnUpdateEmp = CreateMenuButton("Update Employee", 215, 145);
+            btnUpdateEmp.Click += (s, e) => currentAdmin.updateEmployee();
+
+            Button btnDeleteEmp = CreateMenuButton("Delete Employee", 405, 145);
+            btnDeleteEmp.Click += (s, e) => currentAdmin.deleteEmployee();
+
+            Button btnAttendance = CreateMenuButton("Record Attendance", 25, 210);
+            btnAttendance.Click += (s, e) => currentAdmin.recordAttendance();
+
+            Button btnPayroll = CreateMenuButton("Prepare Payroll", 215, 210);
+            btnPayroll.Click += (s, e) => currentAdmin.preparePayroll();
+
+            Controls.Add(topPanel);
+            Controls.Add(lblWelcome);
+            Controls.Add(lblPrompt);
+            Controls.Add(btnAddEmp);
+            Controls.Add(btnUpdateEmp);
+            Controls.Add(btnDeleteEmp);
+            Controls.Add(btnAttendance);
+            Controls.Add(btnPayroll);
+        }
+
+        private Button CreateMenuButton(string text, int x, int y)
+        {
+            return new Button
+            {
+                Text = text,
+                Location = new Point(x, y),
+                Size = new Size(175, 45),
+                BackColor = Color.FromArgb(245, 240, 240),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            };
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\AttendanceRecordsForm.cs 
+========================================== 
+
+
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using System.Drawing;
+
+namespace tagUMpay
+{
+    public partial class AttendanceRecordsForm : Form
+    {
+        private readonly bool isAdmin;
+        private readonly Employee currentEmployee;
+
+        private List<Employee> attendanceEmployees =
+            new List<Employee>();
+
+        private bool isFilteringRecEmployee = false;
+
+        public AttendanceRecordsForm() : this(true, null)
+        {
+        }
+
+        public AttendanceRecordsForm(bool isAdmin) : this(isAdmin, null)
+        {
+        }
+
+        public AttendanceRecordsForm(bool isAdmin, Employee employee)
+        {
+            InitializeComponent();
+
+            this.isAdmin = isAdmin;
+            currentEmployee = employee;
+
+            cmbRecEmployee.DropDownStyle = ComboBoxStyle.DropDown;
+            cmbRecEmployee.AutoCompleteMode = AutoCompleteMode.None;
+            cmbRecEmployee.AutoCompleteSource = AutoCompleteSource.None;
+            cmbRecEmployee.FormattingEnabled = true;
+            cmbRecEmployee.Format += cmbRecEmployee_Format;
+            cmbRecEmployee.TextUpdate += cmbRecEmployee_TextUpdate;
+
+            cmbStatus.Items.Clear();
+            cmbStatus.Items.AddRange(new object[]
+            {
+                "Time In",
+                "Time Out",
+                "Mark Absent",
+                "Paid Leave"
+            });
+
+            cmbStatus.SelectedIndex = 0;
+
+            lblStatus.Text = "Attendance Action";
+
+            // Start the time picker at the current computer time.
+            dtpTime.Value = DateTime.Now;
+            cmbStatus.SelectedIndexChanged += cmbStatus_SelectedIndexChanged;
+            UpdateTimeInputForAction();
+
+            dtpFrom.Value = DateTime.Today.AddDays(-14);
+            dtpTo.Value = DateTime.Today;
+
+            LoadEmployeeChoices();
+
+            cmbEmployee.SelectedIndexChanged +=
+                FilterControls_ValueChanged;
+
+            dtpFrom.ValueChanged +=
+                FilterControls_ValueChanged;
+
+            dtpTo.ValueChanged +=
+                FilterControls_ValueChanged;
+
+            if (!isAdmin)
+            {
+                grpRecord.Visible = false;
+                lblEmployee.Visible = false;
+                cmbEmployee.Visible = false;
+
+                // Reposition the From and To date filters to the left side
+                lblFrom.Location = new System.Drawing.Point(19, 12);
+                dtpFrom.Location = new System.Drawing.Point(19, lblFrom.Bottom + 6);
+                lblTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, 12);
+                dtpTo.Location = new System.Drawing.Point(dtpFrom.Right + 24, lblTo.Bottom + 6);
+
+                // Default the range to the full current month
+                dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+                dtpTo.Value = DateTime.Today;
+            }
+
+            // Dynamically adjust pnlFilter height so dgvAttendance never overlaps the DateTimePickers
+            pnlFilter.Height = dtpFrom.Bottom + 16;
+
+            LoadAttendanceRecords();
+        }
+
+        private void cmbStatus_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateTimeInputForAction();
+        }
+
+        private void UpdateTimeInputForAction()
+        {
+            string action = cmbStatus.Text;
+
+            if (action == "Time In")
+            {
+                lblTime.Text = "Time In";
+                dtpTime.Enabled = true;
+            }
+            else if (action == "Time Out")
+            {
+                lblTime.Text = "Time Out";
+                dtpTime.Enabled = true;
+            }
+            else
+            {
+                lblTime.Text = "Time (Not required)";
+                dtpTime.Enabled = false;
+            }
+        }
+
+        // LOAD EMPLOYEES INTO THE COMBOBOXES
+        private void LoadEmployeeChoices()
+        {
+            cmbEmployee.Items.Clear();
+            cmbEmployee.Items.Add("All Employees");
+
+            cmbRecEmployee.Items.Clear();
+
+            attendanceEmployees =
+                EmployeeManager.GetAllEmployees();
+
+            foreach (Employee employee in attendanceEmployees)
+            {
+                cmbEmployee.Items.Add(employee);
+                cmbRecEmployee.Items.Add(employee);
+            }
+
+            if (cmbEmployee.Items.Count > 0)
+                cmbEmployee.SelectedIndex = 0;
+
+            if (cmbRecEmployee.Items.Count > 0)
+                cmbRecEmployee.SelectedIndex = 0;
+        }
+
+        // AUTOMATIC FILTERING
+        private void FilterControls_ValueChanged(
+            object sender, EventArgs e)
+        {
+            LoadAttendanceRecords();
+        }
+
+        // LOAD ATTENDANCE RECORDS
+        private void LoadAttendanceRecords()
+        {
+            dgvAttendance.Rows.Clear();
+
+            var records =
+                AttendanceRecordManager.GetRecordsByDateRange(
+                    dtpFrom.Value.Date,
+                    dtpTo.Value.Date
+                );
+
+            if (!isAdmin && currentEmployee != null)
+            {
+                records = records.FindAll(record =>
+                    record.EmployeeId == currentEmployee.EmployeeId
+                );
+            }
+            else if (isAdmin &&
+                     cmbEmployee.SelectedItem is Employee selectedEmployee)
+            {
+                records = records.FindAll(record =>
+                    record.EmployeeId == selectedEmployee.EmployeeId
+                );
+            }
+
+            records = records
+                .OrderBy(record => record.AttendanceDate)
+                .ToList();
+
+            foreach (AttendanceRecord record in records)
+            {
+                Employee emp =
+                    EmployeeManager.GetEmployeeById(record.EmployeeId);
+
+                string employeeName =
+                    emp != null ? emp.FullName : "Unknown Employee";
+
+                string timeIn = record.TimeIn.HasValue
+                    ? record.TimeIn.Value.ToString("hh:mm tt")
+                    : "--";
+
+                string timeOut = record.TimeOut.HasValue
+                    ? record.TimeOut.Value.ToString("hh:mm tt")
+                    : "--";
+
+                dgvAttendance.Rows.Add(
+                    record.AttendanceDate.ToString("yyyy-MM-dd"),
+                    employeeName,
+                    timeIn,
+                    timeOut,
+                    record.OvertimeHours.ToString("0.00"),
+                    record.Status
+                );
+            }
+
+            UpdateAttendanceSummary(records);
+        }
+
+        // UPDATE DAYS WORKED AND ABSENCES
+        private void UpdateAttendanceSummary(
+            List<AttendanceRecord> records)
+        {
+            int daysWorked = records.Count(record =>
+                record.Status == "Present"
+            );
+
+            int paidLeaveDays = records.Count(record =>
+                record.Status == "Paid Leave"
+            );
+
+            int daysAbsent = records.Count(record =>
+                record.Status == "Absent"
+            );
+
+            lblDaysWorked.Text =
+                "Days Worked: " + daysWorked;
+
+            lblDaysAbsent.Text =
+                "Total Absences: " + daysAbsent;
+
+            // Include paid leave in the worked/paid-day summary.
+            // The payroll grid will also show paid leave separately.
+            lblDaysWorked.Text +=
+                " | Paid Leave: " + paidLeaveDays;
+        }
+
+        // SAVE ATTENDANCE RECORD
+        private void btnSave_Click(object sender, EventArgs e)
+        {
+            if (!isAdmin)
+            {
+                MessageBox.Show(
+                    "You are not authorized to record attendance.",
+                    "Access Denied",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            if (!(cmbRecEmployee.SelectedItem is Employee selectedEmployee))
+            {
+                MessageBox.Show(
+                    "Please select an employee from the dropdown.",
+                    "Invalid Employee",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            string action = cmbStatus.Text;
+            DateTime attendanceDate = dtpRecDate.Value.Date;
+
+            AttendanceRecord existingRecord =
+                AttendanceRecordManager.GetRecordsByEmployee(
+                    selectedEmployee.EmployeeId
+                ).Find(record =>
+                    record.AttendanceDate.Date == attendanceDate
+                );
+
+            AttendanceRecord newRecord = new AttendanceRecord
+            {
+                EmployeeId = selectedEmployee.EmployeeId,
+                AttendanceDate = attendanceDate
+            };
+
+            // TIME IN
+            if (action == "Time In")
+            {
+                if (existingRecord != null &&
+                    existingRecord.Status == "Present" &&
+                    existingRecord.TimeIn != null)
+                {
+                    MessageBox.Show(
+                        "This employee already has a Time In record for this date.",
+                        "Duplicate Time In",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                newRecord.Status = "Present";
+
+                newRecord.TimeIn =
+                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
+
+                // Preserve an existing Time Out if one is present.
+                if (existingRecord != null &&
+                    existingRecord.Status == "Present")
+                {
+                    newRecord.TimeOut = existingRecord.TimeOut;
+                }
+            }
+
+            // TIME OUT
+            else if (action == "Time Out")
+            {
+                if (existingRecord == null ||
+                    existingRecord.Status != "Present" ||
+                    existingRecord.TimeIn == null)
+                {
+                    MessageBox.Show(
+                        "The employee must have a Time In record before recording Time Out.",
+                        "Missing Time In",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                if (existingRecord.TimeOut != null)
+                {
+                    MessageBox.Show(
+                        "This employee already has a Time Out record for this date.",
+                        "Duplicate Time Out",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                DateTime selectedTimeOut =
+                    attendanceDate.Add(dtpTime.Value.TimeOfDay);
+
+                if (selectedTimeOut <= existingRecord.TimeIn.Value)
+                {
+                    MessageBox.Show(
+                        "Time Out cannot be earlier than or equal to Time In.",
+                        "Invalid Time",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    return;
+                }
+
+                newRecord.Status = "Present";
+
+                // Preserve the existing Time In.
+                newRecord.TimeIn = existingRecord.TimeIn;
+                newRecord.TimeOut = selectedTimeOut;
+            }
+
+            // MARK ABSENT
+            else if (action == "Mark Absent")
+            {
+                newRecord.Status = "Absent";
+            }
+
+            // MARK PAID LEAVE
+            else if (action == "Paid Leave")
+            {
+                newRecord.Status = "Paid Leave";
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Please select a valid attendance action.",
+                    "Invalid Action",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            bool result =
+                AttendanceRecordManager.SaveRecord(newRecord);
+
+            if (result)
+            {
+                MessageBox.Show(
+                    action + " successfully recorded for " +
+                    selectedEmployee.FullName + ".",
+                    "Attendance Saved",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+
+                LoadAttendanceRecords();
+                ClearRecordFields();
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Unable to save attendance. Please check the selected times.",
+                    "Save Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        // CLEAR RECORD INPUTS
+        private void btnClear_Click(object sender, EventArgs e)
+        {
+            ClearRecordFields();
+        }
+
+        private void ClearRecordFields()
+        {
+            if (cmbRecEmployee.Items.Count > 0)
+                cmbRecEmployee.SelectedIndex = 0;
+
+            dtpRecDate.Value = DateTime.Today;
+            cmbStatus.SelectedIndex = 0;
+
+            // Reset the time picker to the current time.
+            dtpTime.Value = DateTime.Now;
+            UpdateTimeInputForAction();
+        }
+
+        private void cmbRecEmployee_Format(
+            object sender, ListControlConvertEventArgs e)
+        {
+            if (e.ListItem is Employee employee)
+            {
+                e.Value =
+                    employee.EmployeeId + " - " + employee.FullName;
+            }
+        }
+
+        private void cmbRecEmployee_TextUpdate(
+            object sender, EventArgs e)
+        {
+            if (isFilteringRecEmployee)
+                return;
+
+            string searchText = cmbRecEmployee.Text;
+            int cursorPosition = cmbRecEmployee.SelectionStart;
+
+            List<Employee> filteredEmployees =
+                attendanceEmployees.Where(employee =>
+                    employee.FullName.IndexOf(
+                        searchText,
+                        StringComparison.OrdinalIgnoreCase) >= 0
+                    ||
+                    employee.EmployeeId.ToString().Contains(searchText)
+                ).ToList();
+
+            isFilteringRecEmployee = true;
+
+            cmbRecEmployee.BeginUpdate();
+            cmbRecEmployee.Items.Clear();
+
+            foreach (Employee employee in filteredEmployees)
+            {
+                cmbRecEmployee.Items.Add(employee);
+            }
+
+            cmbRecEmployee.EndUpdate();
+
+            cmbRecEmployee.Text = searchText;
+
+            cmbRecEmployee.SelectionStart = Math.Min(
+                cursorPosition,
+                cmbRecEmployee.Text.Length
+            );
+
+            cmbRecEmployee.SelectionLength = 0;
+
+            cmbRecEmployee.DroppedDown =
+                !string.IsNullOrWhiteSpace(searchText) &&
+                filteredEmployees.Count > 0;
+
+            isFilteringRecEmployee = false;
+        }
+
+        private void dtpRecDate_ValueChanged(
+            object sender, EventArgs e)
+        {
+        }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\DeleteEmployeeForm.cs 
+========================================== 
+﻿
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    // WINDOW 1: EMPLOYEE LIST
+    public class DeleteEmployeeForm : Form
+    {
+        private TextBox txtSearch;
+        private DataGridView dgvEmployees;
+
+        public DeleteEmployeeForm()
+        {
+            SetupUI();
+            LoadEmployees();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Delete Employee";
+            Size = new Size(850, 520);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+
+            Label lblTitle = new Label
+            {
+                Text = "Delete Employee",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(25, 20),
+                AutoSize = true
+            };
+
+            Label lblSearch = new Label
+            {
+                Text = "Search Employee (Name or ID):",
+                Location = new Point(25, 75),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            txtSearch = new TextBox
+            {
+                Location = new Point(25, 100),
+                Width = 780,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            txtSearch.TextChanged += (s, e) => LoadEmployees();
+
+            dgvEmployees = new DataGridView
+            {
+                Location = new Point(25, 145),
+                Size = new Size(780, 300),
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                Font = new Font("Segoe UI", 9),
+                AutoGenerateColumns = false
+            };
+
+            dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
+            dgvEmployees.Columns.Add("FullName", "Full Name");
+            dgvEmployees.Columns.Add("PositionId", "Position ID");
+            dgvEmployees.Columns.Add("ContactInfo", "Contact");
+            dgvEmployees.Columns.Add("EmploymentStatus", "Employment Status");
+
+            dgvEmployees.CellClick += DgvEmployees_CellClick;
+
+            Label lblInstruction = new Label
+            {
+                Text = "Click an employee row to view their information.",
+                Location = new Point(25, 455),
+                AutoSize = true,
+                ForeColor = Color.Gray,
+                Font = new Font("Segoe UI", 8)
+            };
+
+            Controls.Add(lblTitle);
+            Controls.Add(lblSearch);
+            Controls.Add(txtSearch);
+            Controls.Add(dgvEmployees);
+            Controls.Add(lblInstruction);
+        }
+
+        // LOAD AND SEARCH EMPLOYEES
+        private void LoadEmployees()
+        {
+            dgvEmployees.Rows.Clear();
+
+            string keyword = txtSearch.Text.Trim();
+
+            foreach (Employee emp in EmployeeManager.GetAllEmployees())
+            {
+                bool matches =
+                    emp.EmployeeId.ToString().Contains(keyword) ||
+                    emp.FullName.IndexOf(
+                        keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (matches)
+                {
+                    int rowIndex = dgvEmployees.Rows.Add(
+                        emp.EmployeeId,
+                        emp.FullName,
+                        emp.PositionId,
+                        emp.ContactInfo,
+                        emp.EmploymentStatus
+                    );
+
+                    dgvEmployees.Rows[rowIndex].Tag = emp;
+                }
+            }
+        }
+
+        // OPEN SELECTED EMPLOYEE DETAILS
+        private void DgvEmployees_CellClick(
+            object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0)
+                return;
+
+            Employee selectedEmployee =
+                dgvEmployees.Rows[e.RowIndex].Tag as Employee;
+
+            if (selectedEmployee == null)
+                return;
+
+            using (DeleteEmployeeDetailsForm deleteForm =
+                new DeleteEmployeeDetailsForm(selectedEmployee))
+            {
+                deleteForm.ShowDialog(this);
+            }
+
+            // Refresh the list after deletion.
+            LoadEmployees();
+        }
+    }
+
+
+    // WINDOW 2: EMPLOYEE INFORMATION AND DELETE
+    public class DeleteEmployeeDetailsForm : Form
+    {
+        private readonly Employee selectedEmployee;
+
+        public DeleteEmployeeDetailsForm(Employee employee)
+        {
+            selectedEmployee = employee;
+
+            SetupUI();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Employee Information";
+            Size = new Size(470, 530);
+            StartPosition = FormStartPosition.CenterParent;
+            BackColor = Color.White;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+
+            Label lblTitle = new Label
+            {
+                Text = "Employee Information",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(25, 20),
+                AutoSize = true
+            };
+
+            GroupBox grpDetails = new GroupBox
+            {
+                Text = "Employee Details",
+                Location = new Point(25, 75),
+                Size = new Size(405, 340),
+                Font = new Font("Segoe UI", 9, FontStyle.Bold)
+            };
+
+            string details =
+                "Employee ID: " + selectedEmployee.EmployeeId + "\n\n" +
+                "First Name: " + selectedEmployee.FirstName + "\n\n" +
+                "Middle Name: " + selectedEmployee.MiddleName + "\n\n" +
+                "Last Name: " + selectedEmployee.LastName + "\n\n" +
+                "Name Extension: " + selectedEmployee.NameExtension + "\n\n" +
+                "Full Name: " + selectedEmployee.FullName + "\n\n" +
+                "Position ID: " + selectedEmployee.PositionId + "\n\n" +
+                "Contact Information: " + selectedEmployee.ContactInfo + "\n\n" +
+                "Employment Status: " + selectedEmployee.EmploymentStatus + "\n\n" +
+                "Username: " + selectedEmployee.Username;
+
+            Label lblDetails = new Label
+            {
+                Text = details,
+                Location = new Point(15, 30),
+                Size = new Size(375, 295),
+                Font = new Font("Segoe UI", 9, FontStyle.Regular)
+            };
+
+            grpDetails.Controls.Add(lblDetails);
+
+            Button btnDelete = new Button
+            {
+                Text = "DELETE EMPLOYEE",
+                Location = new Point(25, 430),
+                Size = new Size(195, 40),
+                BackColor = Color.FromArgb(122, 28, 28),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            btnDelete.Click += BtnDelete_Click;
+
+            Button btnCancel = new Button
+            {
+                Text = "CANCEL",
+                Location = new Point(235, 430),
+                Size = new Size(195, 40),
+                BackColor = Color.LightGray,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            btnCancel.Click += (s, e) => Close();
+
+            Controls.Add(lblTitle);
+            Controls.Add(grpDetails);
+            Controls.Add(btnDelete);
+            Controls.Add(btnCancel);
+        }
+
+        // DELETE CONFIRMATION
+        private void BtnDelete_Click(object sender, EventArgs e)
+        {
+            DialogResult confirmation = MessageBox.Show(
+                "Are you sure you want to delete this employee?\n\n" +
+                "Employee ID: " + selectedEmployee.EmployeeId + "\n" +
+                "Employee Name: " + selectedEmployee.FullName,
+                "Confirm Employee Deletion",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning
+            );
+
+            if (confirmation == DialogResult.Yes)
+            {
+                bool result = EmployeeManager.DeleteEmployee(
+                    selectedEmployee.EmployeeId
+                );
+
+                if (result)
+                {
+                    MessageBox.Show(
+                        "Employee successfully deleted!",
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    Close();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Unable to delete employee. Employee record not found.",
+                        "Delete Failed",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
+            }
+        }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\EmployeeDashboardForm.cs 
+========================================== 
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class EmployeeDashboardForm : Form
+    {
+        private Employee currentEmployee;
+
+        public EmployeeDashboardForm(Employee employee)
+        {
+            currentEmployee = employee;
+            SetupUI();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Employee Self-Service Portal";
+            Size = new Size(620, 420);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+
+            Panel topPanel = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 60,
+                BackColor = Color.FromArgb(122, 28, 28)
+            };
+
+            Label lblTitle = new Label
+            {
+                Text = "Employee Self-Service Portal",
+                ForeColor = Color.FromArgb(201, 154, 46),
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 16)
+            };
+
+            Button btnLogout = new Button
+            {
+                Text = "Logout",
+                Location = new Point(500, 16),
+                Size = new Size(85, 28),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(122, 28, 28),
+                FlatStyle = FlatStyle.Flat
+            };
+            btnLogout.Click += (s, e) => Close();
+
+            topPanel.Controls.Add(lblTitle);
+            topPanel.Controls.Add(btnLogout);
+
+            GroupBox grpProfile = new GroupBox
+            {
+                Text = "Personal Employment Details",
+                Location = new Point(25, 80),
+                Size = new Size(555, 145),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            };
+
+            Label lblDetails = new Label
+            {
+                Text =
+                    "Employee ID: " + currentEmployee.EmployeeId + "\n" +
+                    "Full Name: " + currentEmployee.FullName + "\n" +
+                    "Position ID: " + currentEmployee.PositionId + "\n" +
+                    "Contact Info: " + currentEmployee.ContactInfo + "\n" +
+                    "Employment Status: " + currentEmployee.EmploymentStatus,
+                Location = new Point(15, 28),
+                Size = new Size(520, 105),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+            };
+            grpProfile.Controls.Add(lblDetails);
+
+            Button btnViewAttendance = new Button
+            {
+                Text = "View My Attendance",
+                Location = new Point(25, 250),
+                Size = new Size(265, 45),
+                BackColor = Color.FromArgb(245, 240, 240),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            };
+            btnViewAttendance.Click += (s, e) => currentEmployee.viewAttendance();
+
+            Button btnViewPayroll = new Button
+            {
+                Text = "View My Payroll",
+                Location = new Point(315, 250),
+                Size = new Size(265, 45),
+                BackColor = Color.FromArgb(245, 240, 240),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            };
+            btnViewPayroll.Click += (s, e) => currentEmployee.viewPayroll();
+
+            Controls.Add(topPanel);
+            Controls.Add(grpProfile);
+            Controls.Add(btnViewAttendance);
+            Controls.Add(btnViewPayroll);
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\Form1.cs 
+========================================== 
+namespace tagUMpay;
+
+public partial class Form1 : Form
+{
+    public Form1()
+    {
+        InitializeComponent();
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\LoginForm.cs 
+========================================== 
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class LoginForm : Form
+    {
+        private TextBox txtUsername;
+        private TextBox txtPassword;
+        private Button btnLogin;
+        private Label lblMessage;
+
+#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+        public LoginForm()
+#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+        {
+            SetupUI();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Login";
+            Size = new Size(400, 330);
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            BackColor = Color.White;
+
+            Panel headerPanel = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 70,
+                BackColor = Color.FromArgb(122, 28, 28)
+            };
+
+            Label lblBrand = new Label
+            {
+                Text = "tagUMpay",
+                ForeColor = Color.FromArgb(201, 154, 46),
+                Font = new Font("Segoe UI", 18, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 10)
+            };
+
+            Label lblSub = new Label
+            {
+                Text = "Employee Payroll & Attendance Management",
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.5f),
+                AutoSize = true,
+                Location = new Point(22, 43)
+            };
+
+            headerPanel.Controls.Add(lblBrand);
+            headerPanel.Controls.Add(lblSub);
+
+            Label lblUser = new Label
+            {
+                Text = "Username",
+                Location = new Point(40, 92),
+                AutoSize = true
+            };
+
+            txtUsername = new TextBox
+            {
+                Location = new Point(40, 114),
+                Width = 300,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            Label lblPass = new Label
+            {
+                Text = "Password",
+                Location = new Point(40, 152),
+                AutoSize = true
+            };
+
+            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
+                this,
+                new Point(40, 174),
+                300,
+                new Font("Segoe UI", 10)
+            );
+
+            lblMessage = new Label
+            {
+                ForeColor = Color.Firebrick,
+                Location = new Point(40, 208),
+                Size = new Size(300, 20)
+            };
+
+            btnLogin = new Button
+            {
+                Text = "LOG IN",
+                Location = new Point(40, 236),
+                Size = new Size(300, 36),
+                BackColor = Color.FromArgb(122, 28, 28),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+            };
+            btnLogin.Click += BtnLogin_Click;
+
+            Controls.Add(headerPanel);
+            Controls.Add(lblUser);
+            Controls.Add(txtUsername);
+            Controls.Add(lblPass);
+            Controls.Add(lblMessage);
+            Controls.Add(btnLogin);
+
+            AcceptButton = btnLogin;
+        }
+
+        private User FindAccount(string username)
+        {
+            // KEEP THE EXISTING ADMIN ACCOUNT
+            if (username == "admin")
+            {
+                Admin admin = new Admin();
+
+                admin.UserId = 1;
+                admin.AdminId = 1;
+                admin.Username = "admin";
+                admin.PasswordHash = "admin123";
+
+                return admin;
+            }
+
+            // FIND EMPLOYEES FROM TEMPORARY EMPLOYEE STORAGE.
+            // This includes the sample employee and newly added employees.
+            Employee employee =
+                EmployeeManager.GetEmployeeByUsername(username);
+
+            if (employee != null)
+            {
+                return employee;
+            }
+
+            return null;
+        }
+
+        private void BtnLogin_Click(object sender, EventArgs e)
+        {
+            lblMessage.Text = "";
+
+            User currentUser = FindAccount(txtUsername.Text.Trim());
+
+            if (currentUser == null)
+            {
+                lblMessage.Text = "Invalid username or password.";
+                return;
+            }
+
+            currentUser.SetEnteredPassword(txtPassword.Text);
+
+            if (!currentUser.authenticate())
+            {
+                lblMessage.Text = "Invalid username or password.";
+                return;
+            }
+
+            txtPassword.Clear();
+            Hide();
+            currentUser.getDashboardOptions();
+            Show();
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\PasswordEyeHelper.cs 
+========================================== 
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public static class PasswordEyeHelper
+    {
+        /// <summary>
+        /// Wraps a borderless TextBox and a custom vector Eye toggle button inside a unified TextBox-styled container.
+        /// </summary>
+        public static TextBox CreatePasswordBoxWithEye(
+            Control parent,
+            Point location,
+            int width,
+            Font font)
+        {
+            TextBox innerTextBox = new TextBox
+            {
+                BorderStyle = BorderStyle.None,
+                Font = font,
+                UseSystemPasswordChar = true,
+                Dock = DockStyle.Fill
+            };
+
+            // Measure natural single-line TextBox height for the given font
+            int boxHeight = innerTextBox.PreferredHeight + 6;
+
+            Panel container = new Panel
+            {
+                Location = location,
+                Size = new Size(width, boxHeight),
+                BackColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            // Inner padding panel so text doesn't touch the top/left border
+            Panel textPaddingPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(4, 3, 2, 2),
+                BackColor = Color.White
+            };
+            textPaddingPanel.Controls.Add(innerTextBox);
+
+            bool isPasswordVisible = false;
+
+            Button btnEye = new Button
+            {
+                Dock = DockStyle.Right,
+                Width = 34,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+            btnEye.FlatAppearance.BorderSize = 0;
+            btnEye.FlatAppearance.MouseOverBackColor = Color.FromArgb(245, 240, 240);
+            btnEye.FlatAppearance.MouseDownBackColor = Color.FromArgb(235, 225, 225);
+
+            // Draw a crisp vector eye icon (with slash when password is shown)
+            btnEye.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+                int cx = btnEye.Width / 2;
+                int cy = btnEye.Height / 2;
+
+                Color strokeColor = Color.FromArgb(122, 28, 28); // tagUMpay maroon
+                using (Pen eyePen = new Pen(strokeColor, 1.7f))
+                using (Brush pupilBrush = new SolidBrush(strokeColor))
+                using (GraphicsPath eyeOutline = new GraphicsPath())
+                {
+                    // Upper and lower eyelids (almond eye shape)
+                    eyeOutline.AddBezier(
+                        new Point(cx - 10, cy),
+                        new Point(cx - 5, cy - 7),
+                        new Point(cx + 5, cy - 7),
+                        new Point(cx + 10, cy));
+                    eyeOutline.AddBezier(
+                        new Point(cx + 10, cy),
+                        new Point(cx + 5, cy + 7),
+                        new Point(cx - 5, cy + 7),
+                        new Point(cx - 10, cy));
+
+                    e.Graphics.DrawPath(eyePen, eyeOutline);
+
+                    // Pupil circle
+                    e.Graphics.FillEllipse(pupilBrush, cx - 3, cy - 3, 6, 6);
+
+                    // Diagonal slash when password is visible (click to hide)
+                    if (isPasswordVisible)
+                    {
+                        using (Pen whiteGap = new Pen(btnEye.BackColor, 3.2f))
+                        {
+                            e.Graphics.DrawLine(whiteGap, cx - 9, cy + 7, cx + 9, cy - 7);
+                        }
+                        e.Graphics.DrawLine(eyePen, cx - 9, cy + 7, cx + 9, cy - 7);
+                    }
+                }
+            };
+
+            btnEye.Click += (s, e) =>
+            {
+                isPasswordVisible = !isPasswordVisible;
+                innerTextBox.UseSystemPasswordChar = !isPasswordVisible;
+                btnEye.Invalidate();
+                innerTextBox.Focus();
+            };
+
+            // Clicking anywhere in the container focuses the TextBox
+            container.Click += (s, e) => innerTextBox.Focus();
+            textPaddingPanel.Click += (s, e) => innerTextBox.Focus();
+
+            container.Controls.Add(textPaddingPanel);
+            container.Controls.Add(btnEye);
+            parent.Controls.Add(container);
+
+            return innerTextBox;
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\PayrollRecordsForm.cs 
+========================================== 
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public partial class PayrollRecordsForm : Form
+    {
+        private readonly bool isAdmin;
+        private readonly Employee currentEmployee;
+
+        // TEMPORARY IN-MEMORY STORAGE FOR UNSAVED GENERATED RECORDS.
+        private List<PayrollRecord> generatedPayrollRecords =
+            new List<PayrollRecord>();
+
+        private Label lblPeriodType;
+        private ComboBox cmbPeriodType;
+        private Label lblPeriodMonth;
+        private DateTimePicker dtpPeriodMonth;
+
+        public PayrollRecordsForm() : this(true, null)
+        {
+        }
+
+        public PayrollRecordsForm(bool isAdmin)
+            : this(isAdmin, null)
+        {
+        }
+
+        public PayrollRecordsForm(
+            bool isAdmin,
+            Employee currentEmployee)
+        {
+            InitializeComponent();
+            this.isAdmin = isAdmin;
+            this.currentEmployee = currentEmployee;
+
+            // CREATE PAYROLL PERIOD TYPE CONTROLS
+            lblPeriodType = new Label
+            {
+                Text = "Payroll Period Type:",
+                AutoSize = true
+            };
+
+            cmbPeriodType = new ComboBox
+            {
+                Size = new Size(210, 28),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+            if (isAdmin)
+            {
+                cmbPeriodType.Items.AddRange(new object[]
+                {
+                    "Custom",
+                    "1st - 15th",
+                    "16th - End of Month"
+                });
+            }
+            else
+            {
+                cmbPeriodType.Items.AddRange(new object[]
+                {
+                    "All Periods",
+                    "Custom",
+                    "1st - 15th",
+                    "16th - End of Month"
+                });
+            }
+
+            pnlPeriod.Controls.Add(lblPeriodType);
+            pnlPeriod.Controls.Add(cmbPeriodType);
+
+            // CREATE MONTH SELECTION CONTROLS
+            lblPeriodMonth = new Label
+            {
+                Text = "Month:",
+                AutoSize = true,
+                Visible = false
+            };
+
+            dtpPeriodMonth = new DateTimePicker
+            {
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "MMMM yyyy",
+                ShowUpDown = false,
+                Size = new Size(165, 28),
+                Value = DateTime.Today,
+                Visible = false
+            };
+
+            pnlPeriod.Controls.Add(lblPeriodMonth);
+            pnlPeriod.Controls.Add(dtpPeriodMonth);
+
+            dtpFrom.Value =
+                new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            dtpTo.Value = DateTime.Today;
+
+            dgvPayroll.AllowUserToAddRows = false;
+            dgvPayroll.ReadOnly = true;
+            dgvPayroll.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvPayroll.MultiSelect = false;
+
+            btnClose.Visible = true;
+            btnClose.BringToFront();
+
+            if (isAdmin)
+            {
+                LoadEmployeeChoices();
+
+                // Top row spacing for Admin
+                lblEmployee.Location = new Point(15, 12);
+                cmbEmployee.Location = new Point(15, lblEmployee.Bottom + 5);
+
+                lblFrom.Location = new Point(cmbEmployee.Right + 15, 12);
+                dtpFrom.Location = new Point(cmbEmployee.Right + 15, lblFrom.Bottom + 5);
+
+                lblTo.Location = new Point(dtpFrom.Right + 15, 12);
+                dtpTo.Location = new Point(dtpFrom.Right + 15, lblTo.Bottom + 5);
+
+                btnGenerate.Location = new Point(dtpTo.Right + 18, dtpTo.Top - 2);
+                btnView.Location = new Point(btnGenerate.Right + 10, dtpTo.Top - 2);
+
+                // Second row spacing for Admin
+                int row2Top = cmbEmployee.Bottom + 14;
+                lblPeriodType.Location = new Point(15, row2Top + 4);
+                cmbPeriodType.Location = new Point(lblPeriodType.Right + 10, row2Top);
+
+                lblPeriodMonth.Location = new Point(cmbPeriodType.Right + 20, row2Top + 4);
+                dtpPeriodMonth.Location = new Point(lblPeriodMonth.Right + 10, row2Top);
+
+                pnlPeriod.Height = cmbPeriodType.Bottom + 16;
+
+                cmbPeriodType.SelectedIndex = 0;
+                cmbPeriodType.SelectedIndexChanged += cmbPeriodType_SelectedIndexChanged;
+                dtpPeriodMonth.ValueChanged += dtpPeriodMonth_ValueChanged;
+
+                btnSavePayroll.Visible = true;
+                btnSavePayroll.Enabled = false;
+                btnSavePayroll.BringToFront();
+                ClearPayrollTable();
+            }
+            else
+            {
+                // Hide Admin-only controls (including the manual Filter button)
+                lblEmployee.Visible = false;
+                cmbEmployee.Visible = false;
+                btnGenerate.Visible = false;
+                btnSavePayroll.Visible = false;
+                btnView.Visible = false;
+
+                if (currentEmployee == null)
+                {
+                    MessageBox.Show(
+                        "Employee information is unavailable.",
+                        "Unable to View Payroll",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                    Close();
+                    return;
+                }
+
+                // Clean 2-row layout for Employee with zero overlaps
+                lblFrom.Location = new Point(15, 12);
+                dtpFrom.Location = new Point(15, lblFrom.Bottom + 5);
+
+                lblTo.Location = new Point(dtpFrom.Right + 20, 12);
+                dtpTo.Location = new Point(dtpFrom.Right + 20, lblTo.Bottom + 5);
+
+                int row2Top = dtpFrom.Bottom + 14;
+                lblPeriodType.Location = new Point(15, row2Top + 4);
+                cmbPeriodType.Location = new Point(lblPeriodType.Right + 10, row2Top);
+
+                lblPeriodMonth.Location = new Point(cmbPeriodType.Right + 20, row2Top + 4);
+                dtpPeriodMonth.Location = new Point(lblPeriodMonth.Right + 10, row2Top);
+
+                pnlPeriod.Height = cmbPeriodType.Bottom + 16;
+
+                // Default to "All Periods" and hook up automatic filtering
+                cmbPeriodType.SelectedIndex = 0;
+                cmbPeriodType.SelectedIndexChanged += cmbPeriodType_SelectedIndexChanged;
+                dtpPeriodMonth.ValueChanged += dtpPeriodMonth_ValueChanged;
+                dtpFrom.ValueChanged += EmployeeDateFilter_ValueChanged;
+                dtpTo.ValueChanged += EmployeeDateFilter_ValueChanged;
+
+                ApplyEmployeePayrollFilter();
+            }
+        }
+
+        // LOAD EMPLOYEES INTO THE DROPDOWN
+        private void LoadEmployeeChoices()
+        {
+            List<Employee> employeeChoices =
+                EmployeeManager.GetAllEmployees();
+
+            Employee allEmployees = new Employee
+            {
+                EmployeeId = 0,
+                FirstName = "All",
+                MiddleName = "",
+                LastName = "Employees",
+                PositionId = 0
+            };
+
+            employeeChoices.Insert(0, allEmployees);
+
+            cmbEmployee.DataSource = null;
+            cmbEmployee.DisplayMember = "FullName";
+            cmbEmployee.ValueMember = "EmployeeId";
+            cmbEmployee.DataSource = employeeChoices;
+            cmbEmployee.SelectedIndex = 0;
+        }
+
+        // AUTOMATIC FILTER WHEN EMPLOYEE CHANGES FROM OR TO DATE PICKERS
+        private void EmployeeDateFilter_ValueChanged(object sender, EventArgs e)
+        {
+            if (!isAdmin && cmbPeriodType.SelectedItem?.ToString() == "Custom")
+            {
+                ApplyEmployeePayrollFilter();
+            }
+        }
+
+        // PAYROLL PERIOD SELECTION
+        private void cmbPeriodType_SelectedIndexChanged(
+            object sender, EventArgs e)
+        {
+            if (cmbPeriodType.SelectedItem == null)
+                return;
+
+            string selectedPeriod =
+                cmbPeriodType.SelectedItem.ToString();
+
+            if (selectedPeriod == "All Periods")
+            {
+                dtpFrom.Enabled = false;
+                dtpTo.Enabled = false;
+                lblPeriodMonth.Visible = false;
+                dtpPeriodMonth.Visible = false;
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
+            }
+            else if (selectedPeriod == "Custom")
+            {
+                dtpFrom.Enabled = true;
+                dtpTo.Enabled = true;
+                lblPeriodMonth.Visible = false;
+                dtpPeriodMonth.Visible = false;
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
+            }
+            else
+            {
+                dtpFrom.Enabled = false;
+                dtpTo.Enabled = false;
+                lblPeriodMonth.Visible = true;
+                dtpPeriodMonth.Visible = true;
+
+                SetStandardPayrollPeriod();
+
+                if (!isAdmin)
+                    ApplyEmployeePayrollFilter();
+            }
+        }
+
+        // SET THE DATES BASED ON THE SELECTED MONTH AND PERIOD
+        private void SetStandardPayrollPeriod()
+        {
+            if (cmbPeriodType.SelectedItem == null)
+                return;
+
+            DateTime selectedMonth = dtpPeriodMonth.Value;
+            string selectedPeriod =
+                cmbPeriodType.SelectedItem.ToString();
+
+            if (selectedPeriod == "1st - 15th")
+            {
+                dtpFrom.Value = new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    1
+                );
+                dtpTo.Value = new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    15
+                );
+            }
+            else if (selectedPeriod == "16th - End of Month")
+            {
+                dtpFrom.Value = new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    16
+                );
+                dtpTo.Value = new DateTime(
+                    selectedMonth.Year,
+                    selectedMonth.Month,
+                    DateTime.DaysInMonth(
+                        selectedMonth.Year,
+                        selectedMonth.Month
+                    )
+                );
+            }
+        }
+
+        // UPDATE PAYROLL DATES AND AUTO-FILTER WHEN MONTH CHANGES
+        private void dtpPeriodMonth_ValueChanged(
+            object sender, EventArgs e)
+        {
+            SetStandardPayrollPeriod();
+
+            if (!isAdmin)
+            {
+                ApplyEmployeePayrollFilter();
+            }
+        }
+
+        // AUTOMATICALLY FILTER AND DISPLAY EMPLOYEE PAYROLL
+        private void ApplyEmployeePayrollFilter()
+        {
+            if (isAdmin || currentEmployee == null)
+                return;
+
+            ClearPayrollTable();
+
+            List<PayrollRecord> savedRecords =
+                PayrollRecordManager.GetRecordsByEmployee(
+                    currentEmployee.EmployeeId
+                );
+
+            string selectedPeriod =
+                cmbPeriodType.SelectedItem?.ToString() ?? "All Periods";
+
+            if (selectedPeriod != "All Periods")
+            {
+                if (dtpFrom.Value.Date <= dtpTo.Value.Date)
+                {
+                    savedRecords.RemoveAll(record =>
+                        record.PeriodTo.Date < dtpFrom.Value.Date ||
+                        record.PeriodFrom.Date > dtpTo.Value.Date
+                    );
+                }
+                else
+                {
+                    savedRecords.Clear();
+                }
+            }
+
+            DisplayPayrollRecords(savedRecords);
+        }
+
+        // CLEAR THE PAYROLL TABLE
+        private void ClearPayrollTable()
+        {
+            dgvPayroll.Rows.Clear();
+            lblTotalGross.Text =
+                "Total Gross Pay: ₱0.00";
+        }
+
+        // GENERATE PAYROLL
+        private void btnGenerate_Click(object sender, EventArgs e)
+        {
+            if (!isAdmin)
+                return;
+
+            if (dtpFrom.Value.Date > dtpTo.Value.Date)
+            {
+                MessageBox.Show(
+                    "The starting date cannot be later than the ending date.",
+                    "Invalid Payroll Period",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            if (!(cmbEmployee.SelectedItem is Employee selectedEmployee))
+            {
+                MessageBox.Show(
+                    "Please select an employee.",
+                    "Employee Required",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            ClearPayrollTable();
+            generatedPayrollRecords.Clear();
+
+            List<Employee> employeesToProcess =
+                new List<Employee>();
+
+            if (selectedEmployee.EmployeeId == 0)
+            {
+                employeesToProcess =
+                    EmployeeManager.GetAllEmployees();
+            }
+            else
+            {
+                employeesToProcess.Add(selectedEmployee);
+            }
+
+            decimal totalGrossPay = 0m;
+            int employeesWithoutPosition = 0;
+
+            List<AttendanceRecord> attendanceRecords =
+                AttendanceRecordManager.GetRecordsByDateRange(
+                    dtpFrom.Value.Date,
+                    dtpTo.Value.Date
+                );
+
+            foreach (Employee employee in employeesToProcess)
+            {
+                Position position =
+                    PositionManager.GetPositionById(
+                        employee.PositionId
+                    );
+
+                if (position == null)
+                {
+                    employeesWithoutPosition++;
+                    continue;
+                }
+
+                int daysWorked = 0;
+                int daysPaidLeave = 0;
+                int daysAbsent = 0;
+                decimal overtimeHours = 0m;
+
+                foreach (AttendanceRecord attendance in attendanceRecords)
+                {
+                    if (attendance.EmployeeId != employee.EmployeeId)
+                        continue;
+
+                    if (attendance.Status == "Present")
+                    {
+                        daysWorked++;
+                        overtimeHours +=
+                            attendance.OvertimeHours;
+                    }
+                    else if (attendance.Status == "Paid Leave")
+                    {
+                        daysPaidLeave++;
+                    }
+                    else if (attendance.Status == "Absent")
+                    {
+                        daysAbsent++;
+                    }
+                }
+
+                int totalPaidDays =
+                    daysWorked + daysPaidLeave;
+                decimal basicPay =
+                    totalPaidDays * position.DailyRate;
+                decimal overtimePay =
+                    overtimeHours * position.OvertimeRate;
+                decimal grossPay =
+                    basicPay + overtimePay;
+
+                PayrollRecord payroll = new PayrollRecord
+                {
+                    EmployeeId = employee.EmployeeId,
+                    EmployeeName = employee.FullName,
+                    PeriodFrom = dtpFrom.Value.Date,
+                    PeriodTo = dtpTo.Value.Date,
+                    DaysWorked = daysWorked,
+                    DaysPaidLeave = daysPaidLeave,
+                    DaysAbsent = daysAbsent,
+                    OvertimeHours = overtimeHours,
+                    BasicPay = basicPay,
+                    OvertimePay = overtimePay,
+                    GrossPay = grossPay
+                };
+
+                generatedPayrollRecords.Add(payroll);
+
+                dgvPayroll.Rows.Add(
+                    payroll.PeriodFrom.ToString("MMM d") +
+                    " - " +
+                    payroll.PeriodTo.ToString("MMM d, yyyy"),
+                    payroll.EmployeeName,
+                    payroll.DaysWorked,
+                    payroll.DaysPaidLeave,
+                    payroll.DaysAbsent,
+                    payroll.OvertimeHours.ToString("0.00"),
+                    payroll.BasicPay.ToString("N2"),
+                    payroll.OvertimePay.ToString("N2"),
+                    payroll.GrossPay.ToString("N2")
+                );
+
+                totalGrossPay += grossPay;
+            }
+
+            lblTotalGross.Text =
+                "Total Gross Pay: ₱" +
+                totalGrossPay.ToString("N2");
+
+            if (employeesToProcess.Count == 0)
+            {
+                MessageBox.Show(
+                    "There are no employee records to process.",
+                    "No Employees",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            if (employeesWithoutPosition > 0)
+            {
+                MessageBox.Show(
+                    employeesWithoutPosition +
+                    " employee(s) were skipped because their Position ID " +
+                    "does not match an available position.",
+                    "Some Employees Were Skipped",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
+
+            if (generatedPayrollRecords.Count == 0)
+            {
+                MessageBox.Show(
+                    "No payroll records could be generated. " +
+                    "Please check the employees and their assigned positions.",
+                    "Payroll Not Generated",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            btnSavePayroll.Enabled = true;
+
+            MessageBox.Show(
+                "Payroll generated successfully.\n\n" +
+                "Remember to click Save Payroll to store these records.",
+                "Payroll Generation",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+        }
+
+        // VIEW PREVIOUSLY SAVED PAYROLL
+        private void btnView_Click(object sender, EventArgs e)
+        {
+            if (dtpFrom.Value.Date > dtpTo.Value.Date)
+            {
+                MessageBox.Show(
+                    "The starting date cannot be later than the ending date.",
+                    "Invalid Payroll Period",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            ClearPayrollTable();
+            generatedPayrollRecords.Clear();
+            btnSavePayroll.Enabled = false;
+
+            List<PayrollRecord> savedRecords;
+
+            if (isAdmin)
+            {
+                if (!(cmbEmployee.SelectedItem is Employee selectedEmployee))
+                {
+                    MessageBox.Show(
+                        "Please select an employee.",
+                        "Employee Required",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                    return;
+                }
+
+                savedRecords =
+                    PayrollRecordManager.GetRecordsByPeriod(
+                        dtpFrom.Value.Date,
+                        dtpTo.Value.Date
+                    );
+
+                if (selectedEmployee.EmployeeId != 0)
+                {
+                    savedRecords.RemoveAll(record =>
+                        record.EmployeeId != selectedEmployee.EmployeeId
+                    );
+                }
+            }
+            else
+            {
+                if (currentEmployee == null)
+                {
+                    MessageBox.Show(
+                        "Employee information is unavailable.",
+                        "Unable to View Payroll",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                    return;
+                }
+
+                savedRecords =
+                    PayrollRecordManager.GetRecordsByEmployee(
+                        currentEmployee.EmployeeId
+                    );
+
+                savedRecords.RemoveAll(record =>
+                    record.PeriodTo.Date < dtpFrom.Value.Date ||
+                    record.PeriodFrom.Date > dtpTo.Value.Date
+                );
+            }
+
+            DisplayPayrollRecords(savedRecords);
+
+            if (savedRecords.Count == 0)
+            {
+                MessageBox.Show(
+                    "No saved payroll records were found for this period.",
+                    "No Payroll Records",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+        }
+
+        // DISPLAY SAVED PAYROLL RECORDS
+        private void DisplayPayrollRecords(
+            List<PayrollRecord> records)
+        {
+            decimal totalGrossPay = 0m;
+
+            foreach (PayrollRecord payroll in records)
+            {
+                dgvPayroll.Rows.Add(
+                    payroll.PeriodFrom.ToString("MMM d") +
+                    " - " +
+                    payroll.PeriodTo.ToString("MMM d, yyyy"),
+                    payroll.EmployeeName,
+                    payroll.DaysWorked,
+                    payroll.DaysPaidLeave,
+                    payroll.DaysAbsent,
+                    payroll.OvertimeHours.ToString("0.00"),
+                    payroll.BasicPay.ToString("N2"),
+                    payroll.OvertimePay.ToString("N2"),
+                    payroll.GrossPay.ToString("N2")
+                );
+
+                totalGrossPay += payroll.GrossPay;
+            }
+
+            lblTotalGross.Text =
+                "Total Gross Pay: ₱" +
+                totalGrossPay.ToString("N2");
+        }
+
+        // SAVE GENERATED PAYROLL
+        private void btnSavePayroll_Click(object sender, EventArgs e)
+        {
+            if (!isAdmin)
+                return;
+
+            if (generatedPayrollRecords.Count == 0)
+            {
+                MessageBox.Show(
+                    "Please generate payroll before saving.",
+                    "No Generated Payroll",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            DialogResult confirmation = MessageBox.Show(
+                "Are you sure you want to save the generated payroll records?",
+                "Confirm Payroll Saving",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (confirmation != DialogResult.Yes)
+                return;
+
+            int savedCount = 0;
+            int duplicateCount = 0;
+
+            foreach (PayrollRecord payroll in generatedPayrollRecords)
+            {
+                bool saved =
+                    PayrollRecordManager.SaveRecord(payroll);
+
+                if (saved)
+                    savedCount++;
+                else
+                    duplicateCount++;
+            }
+
+            MessageBox.Show(
+                "Payroll saving completed.\n\n" +
+                "Successfully saved: " + savedCount +
+                "\nAlready existing or rejected: " + duplicateCount,
+                "Payroll Saving Result",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+
+            generatedPayrollRecords.Clear();
+            btnSavePayroll.Enabled = false;
+        }
+
+        // CLOSE FORM
+        private void btnClose_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Forms\UpdateEmployeeForm.cs 
+========================================== 
+﻿
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    // WINDOW 1: EMPLOYEE LIST
+    public class UpdateEmployeeForm : Form
+    {
+        private TextBox txtSearch;
+        private DataGridView dgvEmployees;
+
+        public UpdateEmployeeForm()
+        {
+            SetupUI();
+            LoadEmployees();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Update Employee";
+            Size = new Size(850, 520);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+
+            Label lblTitle = new Label
+            {
+                Text = "Update Employee",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(25, 20),
+                AutoSize = true
+            };
+
+            Label lblSearch = new Label
+            {
+                Text = "Search Employee (Name or ID):",
+                Location = new Point(25, 75),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            txtSearch = new TextBox
+            {
+                Location = new Point(25, 100),
+                Width = 780,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            txtSearch.TextChanged += (s, e) => LoadEmployees();
+
+            dgvEmployees = new DataGridView
+            {
+                Location = new Point(25, 145),
+                Size = new Size(780, 300),
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode =
+                    DataGridViewAutoSizeColumnsMode.Fill,
+                SelectionMode =
+                    DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                BackgroundColor = Color.White,
+                Font = new Font("Segoe UI", 9),
+                AutoGenerateColumns = false
+            };
+
+            dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
+            dgvEmployees.Columns.Add("FullName", "Full Name");
+            dgvEmployees.Columns.Add("PositionId", "Position ID");
+            dgvEmployees.Columns.Add("ContactInfo", "Contact");
+            dgvEmployees.Columns.Add("EmploymentStatus", "Employment Status");
+
+            dgvEmployees.CellClick += DgvEmployees_CellClick;
+
+            Label lblInstruction = new Label
+            {
+                Text = "Click an employee row to update their information.",
+                Location = new Point(25, 455),
+                AutoSize = true,
+                ForeColor = Color.Gray,
+                Font = new Font("Segoe UI", 8)
+            };
+
+            Controls.Add(lblTitle);
+            Controls.Add(lblSearch);
+            Controls.Add(txtSearch);
+            Controls.Add(dgvEmployees);
+            Controls.Add(lblInstruction);
+        }
+
+        // LOAD AND SEARCH EMPLOYEES
+        private void LoadEmployees()
+        {
+            dgvEmployees.Rows.Clear();
+
+            string keyword = txtSearch.Text.Trim();
+
+            foreach (Employee emp in EmployeeManager.GetAllEmployees())
+            {
+                bool matches =
+                    emp.EmployeeId.ToString().Contains(keyword) ||
+                    emp.FullName.IndexOf(
+                        keyword,
+                        StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (matches)
+                {
+                    int rowIndex = dgvEmployees.Rows.Add(
+                        emp.EmployeeId,
+                        emp.FullName,
+                        emp.PositionId,
+                        emp.ContactInfo,
+                        emp.EmploymentStatus
+                    );
+
+                    // Keep the actual employee object in the row.
+                    dgvEmployees.Rows[rowIndex].Tag = emp;
+                }
+            }
+        }
+
+        // OPEN THE SELECTED EMPLOYEE
+        private void DgvEmployees_CellClick(
+            object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0)
+                return;
+
+            Employee selectedEmployee =
+                dgvEmployees.Rows[e.RowIndex].Tag as Employee;
+
+            if (selectedEmployee == null)
+                return;
+
+            using (EditEmployeeDetailsForm editForm =
+                new EditEmployeeDetailsForm(selectedEmployee))
+            {
+                editForm.ShowDialog(this);
+            }
+
+            // Refresh the list after updating.
+            LoadEmployees();
+        }
+    }
+
+
+    // WINDOW 2: EDIT EMPLOYEE DETAILS
+    public class EditEmployeeDetailsForm : Form
+    {
+        private readonly Employee selectedEmployee;
+
+        private TextBox txtFirstName;
+        private TextBox txtMiddleName;
+        private TextBox txtLastName;
+        private TextBox txtOtherExtension;
+        private TextBox txtPositionId;
+        private TextBox txtContactInfo;
+        private TextBox txtUsername;
+        private TextBox txtPassword;
+
+        private ComboBox cmbExtension;
+        private ComboBox cmbStatus;
+
+        private Panel pnlContent;
+
+        public EditEmployeeDetailsForm(Employee employee)
+        {
+            selectedEmployee = employee;
+
+            SetupUI();
+            LoadEmployeeDetails();
+        }
+
+        private void SetupUI()
+        {
+            Text = "tagUMpay - Edit Employee";
+            Size = new Size(450, 700);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.White;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+
+            pnlContent = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                AutoScrollMinSize = new Size(0, 900)
+            };
+
+            Controls.Add(pnlContent);
+
+            Label lblTitle = new Label
+            {
+                Text = "Update Employee Details",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = Color.FromArgb(122, 28, 28),
+                Location = new Point(25, 20),
+                AutoSize = true
+            };
+
+            pnlContent.Controls.Add(lblTitle);
+
+            // Employee ID (READ ONLY)
+            AddLabel("Employee ID (Cannot be changed)", 30, 75);
+
+            TextBox txtEmployeeId = AddTextBox(30, 100);
+            txtEmployeeId.ReadOnly = true;
+            txtEmployeeId.Text = selectedEmployee.EmployeeId.ToString();
+            txtEmployeeId.BackColor = Color.LightGray;
+
+            AddLabel("First Name", 30, 140);
+            txtFirstName = AddTextBox(30, 165);
+
+            AddLabel("Middle Name (Optional)", 30, 205);
+            txtMiddleName = AddTextBox(30, 230);
+
+            AddLabel("Last Name", 30, 270);
+            txtLastName = AddTextBox(30, 295);
+
+            AddLabel("Name Extension", 30, 335);
+
+            cmbExtension = new ComboBox
+            {
+                Location = new Point(30, 360),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            cmbExtension.Items.AddRange(new object[]
+            {
+                "None", "Jr.", "Sr.", "II", "III", "IV", "Other"
+            });
+
+            cmbExtension.SelectedIndex = 0;
+            cmbExtension.SelectedIndexChanged +=
+                CmbExtension_SelectedIndexChanged;
+
+            pnlContent.Controls.Add(cmbExtension);
+
+            AddLabel("Enter Other Extension", 30, 395);
+            txtOtherExtension = AddTextBox(30, 420);
+            txtOtherExtension.Visible = false;
+            txtOtherExtension.Enabled = false;
+
+            AddLabel("Position ID", 30, 460);
+            txtPositionId = AddTextBox(30, 485);
+
+            AddLabel("Contact Information", 30, 525);
+            txtContactInfo = AddTextBox(30, 550);
+
+            AddLabel("Employment Status", 30, 590);
+
+            cmbStatus = new ComboBox
+            {
+                Location = new Point(30, 615),
+                Width = 360,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            cmbStatus.Items.AddRange(new object[]
+            {
+                "Regular",
+                "Probationary",
+                "Contractual",
+                "Part-Time"
+            });
+
+            pnlContent.Controls.Add(cmbStatus);
+
+            AddLabel("Username", 30, 655);
+            txtUsername = AddTextBox(30, 680);
+
+            AddLabel("New Password (Leave blank to keep current password)", 30, 720);
+            txtPassword = AddTextBox(30, 745);
+            txtPassword.UseSystemPasswordChar = true;
+
+            Button btnUpdate = new Button
+            {
+                Text = "UPDATE EMPLOYEE",
+                Location = new Point(30, 805),
+                Size = new Size(175, 40),
+                BackColor = Color.FromArgb(122, 28, 28),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            btnUpdate.Click += BtnUpdate_Click;
+
+            Button btnCancel = new Button
+            {
+                Text = "CANCEL",
+                Location = new Point(215, 805),
+                Size = new Size(175, 40),
+                BackColor = Color.LightGray,
+                FlatStyle = FlatStyle.Flat
+            };
+
+            btnCancel.Click += (s, e) => Close();
+
+            pnlContent.Controls.Add(btnUpdate);
+            pnlContent.Controls.Add(btnCancel);
+        }
+
+        private void LoadEmployeeDetails()
+        {
+            txtFirstName.Text = selectedEmployee.FirstName;
+            txtMiddleName.Text = selectedEmployee.MiddleName;
+            txtLastName.Text = selectedEmployee.LastName;
+
+            txtPositionId.Text =
+                selectedEmployee.PositionId.ToString();
+
+            txtContactInfo.Text = selectedEmployee.ContactInfo;
+            txtUsername.Text = selectedEmployee.Username;
+
+            cmbStatus.SelectedItem =
+                selectedEmployee.EmploymentStatus;
+
+            string extension = selectedEmployee.NameExtension;
+
+            if (string.IsNullOrWhiteSpace(extension))
+            {
+                cmbExtension.SelectedItem = "None";
+            }
+            else if (cmbExtension.Items.Contains(extension))
+            {
+                cmbExtension.SelectedItem = extension;
+            }
+            else
+            {
+                cmbExtension.SelectedItem = "Other";
+                txtOtherExtension.Text = extension;
+            }
+        }
+
+        private void CmbExtension_SelectedIndexChanged(
+            object sender, EventArgs e)
+        {
+            bool isOther =
+                cmbExtension.SelectedItem?.ToString() == "Other";
+
+            txtOtherExtension.Visible = isOther;
+            txtOtherExtension.Enabled = isOther;
+        }
+
+        private void BtnUpdate_Click(object sender, EventArgs e)
+        {
+            // VALIDATE REQUIRED FIELDS
+            if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
+                string.IsNullOrWhiteSpace(txtLastName.Text) ||
+                string.IsNullOrWhiteSpace(txtPositionId.Text) ||
+                string.IsNullOrWhiteSpace(txtContactInfo.Text) ||
+                string.IsNullOrWhiteSpace(txtUsername.Text) ||
+                cmbStatus.SelectedIndex == -1)
+            {
+                MessageBox.Show(
+                    "Please complete all required fields.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+
+                return;
+            }
+
+            if (cmbExtension.SelectedItem?.ToString() == "Other" &&
+                string.IsNullOrWhiteSpace(txtOtherExtension.Text))
+            {
+                MessageBox.Show(
+                    "Please enter the custom name extension."
+                );
+
+                return;
+            }
+
+            // VALIDATE POSITION ID
+            int positionId;
+
+            if (!int.TryParse(txtPositionId.Text, out positionId) ||
+                positionId <= 0)
+            {
+                MessageBox.Show(
+                    "Please enter a valid Position ID."
+                );
+
+                return;
+            }
+
+            // CREATE UPDATED EMPLOYEE OBJECT
+            Employee updatedEmployee = new Employee();
+
+            updatedEmployee.EmployeeId =
+                selectedEmployee.EmployeeId;
+
+            updatedEmployee.UserId =
+                selectedEmployee.UserId;
+
+            updatedEmployee.FirstName = txtFirstName.Text.Trim();
+            updatedEmployee.MiddleName = txtMiddleName.Text.Trim();
+            updatedEmployee.LastName = txtLastName.Text.Trim();
+
+            if (cmbExtension.SelectedItem?.ToString() == "Other")
+            {
+                updatedEmployee.NameExtension =
+                    txtOtherExtension.Text.Trim();
+            }
+            else if (cmbExtension.SelectedItem?.ToString() == "None")
+            {
+                updatedEmployee.NameExtension = "";
+            }
+            else
+            {
+                updatedEmployee.NameExtension =
+                    cmbExtension.SelectedItem?.ToString() ?? "";
+            }
+
+            updatedEmployee.PositionId = positionId;
+
+            updatedEmployee.ContactInfo =
+                txtContactInfo.Text.Trim();
+
+            updatedEmployee.EmploymentStatus =
+                cmbStatus.Text;
+
+            updatedEmployee.Username =
+                txtUsername.Text.Trim();
+
+            // Blank password means keep the existing password.
+            updatedEmployee.PasswordHash =
+                txtPassword.Text;
+
+            // UPDATE TEMPORARY STORAGE
+            bool result =
+                EmployeeManager.UpdateEmployee(updatedEmployee);
+
+            if (result)
+            {
+                MessageBox.Show(
+                    "Employee information successfully updated!",
+                    "Success",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+
+                Close();
+            }
+            else
+            {
+                MessageBox.Show(
+                    "Employee not found or username already exists. " +
+                    "Please check your information.",
+                    "Update Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
+        }
+
+        private void AddLabel(string text, int x, int y)
+        {
+            Label label = new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9)
+            };
+
+            pnlContent.Controls.Add(label);
+        }
+
+        private TextBox AddTextBox(int x, int y)
+        {
+            TextBox textBox = new TextBox
+            {
+                Location = new Point(x, y),
+                Width = 360,
+                Font = new Font("Segoe UI", 10)
+            };
+
+            pnlContent.Controls.Add(textBox);
+
+            return textBox;
+        }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\Admin.cs 
+========================================== 
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class Admin : User
+    {
+        private int adminId;
+
+        public int AdminId
+        {
+            get { return adminId; }
+            set { adminId = value; }
+        }
+
+        public void addEmployee()
+        {
+            using (AddEmployeeForm addForm = new AddEmployeeForm())
+            {
+                addForm.ShowDialog();
+            }
+        }
+
+        public void updateEmployee()
+        {
+            using (UpdateEmployeeForm updateForm = new UpdateEmployeeForm())
+            {
+                updateForm.ShowDialog();
+            }
+        }
+
+        public void deleteEmployee()
+        {
+            using (DeleteEmployeeForm deleteForm = new DeleteEmployeeForm())
+            {
+                deleteForm.ShowDialog();
+            }
+        }
+
+        public void recordAttendance()
+        {
+            using (AttendanceRecordsForm attendanceForm = new AttendanceRecordsForm(true))
+            {
+                attendanceForm.ShowDialog();
+            }
+        }
+
+        public void preparePayroll()
+        {
+            using (PayrollRecordsForm payrollForm = new PayrollRecordsForm(true))
+            {
+                payrollForm.ShowDialog();
+            }
+        }
+
+        public override void getDashboardOptions()
+        {
+            AdminDashboardForm adminForm = new AdminDashboardForm(this);
+            adminForm.ShowDialog();
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\AttendanceRecord.cs 
+========================================== 
+﻿
+
+using System;
+
+namespace tagUMpay
+{
+    public class AttendanceRecord
+    {
+        public int EmployeeId { get; set; }
+
+        public DateTime AttendanceDate { get; set; }
+
+        public string Status { get; set; }
+
+        public DateTime? TimeIn { get; set; }
+
+        public DateTime? TimeOut { get; set; }
+
+        // Overtime is calculated only for actual Present records.
+        public decimal OvertimeHours
+        {
+            get
+            {
+                if (Status != "Present" ||
+                    TimeIn == null ||
+                    TimeOut == null ||
+                    TimeOut <= TimeIn)
+                {
+                    return 0m;
+                }
+
+                TimeSpan totalHours =
+                    TimeOut.Value - TimeIn.Value;
+
+                decimal workedHours =
+                    (decimal)totalHours.TotalHours;
+
+                decimal overtime = workedHours - 8m;
+
+                return overtime > 0m ? overtime : 0m;
+            }
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\AttendanceRecordManager.cs 
+========================================== 
+﻿
+using System;
+using System.Collections.Generic;
+
+namespace tagUMpay
+{
+    public class AttendanceRecordManager
+    {
+        // TEMPORARY IN-MEMORY STORAGE.
+        // This list will be replaced with MySQL queries later.
+        private static List<AttendanceRecord> records =
+            new List<AttendanceRecord>();
+
+        // SAVE OR UPDATE ATTENDANCE
+        public static bool SaveRecord(AttendanceRecord newRecord)
+        {
+            if (newRecord == null ||
+                newRecord.EmployeeId <= 0 ||
+                string.IsNullOrWhiteSpace(newRecord.Status))
+            {
+                return false;
+            }
+
+            // Validate Present records.
+            if (newRecord.Status == "Present")
+            {
+                if (newRecord.TimeIn == null &&
+                    newRecord.TimeOut == null)
+                {
+                    return false;
+                }
+
+                if (newRecord.TimeIn != null &&
+                    newRecord.TimeOut != null &&
+                    newRecord.TimeOut <= newRecord.TimeIn)
+                {
+                    return false;
+                }
+            }
+            // Absent and Paid Leave do not have time entries.
+            else if (newRecord.Status == "Absent" ||
+                     newRecord.Status == "Paid Leave")
+            {
+                newRecord.TimeIn = null;
+                newRecord.TimeOut = null;
+            }
+            else
+            {
+                return false;
+            }
+
+            // FIND EXISTING RECORD FOR THE SAME EMPLOYEE AND DATE
+            AttendanceRecord existingRecord = records.Find(record =>
+                record.EmployeeId == newRecord.EmployeeId &&
+                record.AttendanceDate.Date ==
+                newRecord.AttendanceDate.Date);
+
+            if (existingRecord != null)
+            {
+                // Replace the existing status and time information.
+                existingRecord.Status = newRecord.Status;
+                existingRecord.TimeIn = newRecord.TimeIn;
+                existingRecord.TimeOut = newRecord.TimeOut;
+
+                return true;
+            }
+
+            records.Add(newRecord);
+            return true;
+        }
+
+        // GET ALL ATTENDANCE RECORDS
+        public static List<AttendanceRecord> GetAllRecords()
+        {
+            return new List<AttendanceRecord>(records);
+        }
+
+        // GET RECORDS BY EMPLOYEE
+        public static List<AttendanceRecord> GetRecordsByEmployee(
+            int employeeId)
+        {
+            return records.FindAll(record =>
+                record.EmployeeId == employeeId);
+        }
+
+        // GET RECORDS WITHIN A DATE RANGE
+        public static List<AttendanceRecord> GetRecordsByDateRange(
+            DateTime fromDate,
+            DateTime toDate)
+        {
+            return records.FindAll(record =>
+                record.AttendanceDate.Date >= fromDate.Date &&
+                record.AttendanceDate.Date <= toDate.Date);
+        }
+
+        // DELETE ATTENDANCE RECORD
+        public static bool DeleteRecord(
+            int employeeId,
+            DateTime attendanceDate)
+        {
+            AttendanceRecord record = records.Find(item =>
+                item.EmployeeId == employeeId &&
+                item.AttendanceDate.Date == attendanceDate.Date);
+
+            if (record != null)
+            {
+                records.Remove(record);
+                return true;
+            }
+
+            return false;
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\Employee.cs 
+========================================== 
+using System.Windows.Forms;
+
+namespace tagUMpay
+{
+    public class Employee : User
+    {
+        private int employeeId;
+        private string? firstName;
+        private string? middleName;
+        private string? lastName;
+        private string? nameExtension;
+        private int positionId;
+        private string? contactInfo;
+        private string? employmentStatus;
+
+        public int EmployeeId
+        {
+            get { return employeeId; }
+            set { employeeId = value; }
+        }
+
+        public string FirstName
+        {
+            get { return firstName ?? ""; }
+            set { firstName = value; }
+        }
+
+        public string MiddleName
+        {
+            get { return middleName ?? ""; }
+            set { middleName = value; }
+        }
+
+        public string LastName
+        {
+            get { return lastName ?? ""; }
+            set { lastName = value; }
+        }
+
+        public string NameExtension
+        {
+            get { return nameExtension ?? ""; }
+            set { nameExtension = value; }
+        }
+
+        public string FullName
+        {
+            get
+            {
+                string formattedName = FirstName.Trim();
+
+                if (!string.IsNullOrWhiteSpace(MiddleName))
+                {
+                    formattedName += " " +
+                        MiddleName.Trim().Substring(0, 1).ToUpper() + ".";
+                }
+
+                formattedName += " " + LastName.Trim();
+
+                if (!string.IsNullOrWhiteSpace(NameExtension))
+                {
+                    formattedName += " " + NameExtension.Trim();
+                }
+
+                return formattedName;
+            }
+        }
+
+        public int PositionId
+        {
+            get { return positionId; }
+            set { positionId = value; }
+        }
+
+        public string ContactInfo
+        {
+            get { return contactInfo; }
+            set { contactInfo = value; }
+        }
+
+        public string EmploymentStatus
+        {
+            get { return employmentStatus; }
+            set { employmentStatus = value; }
+        }
+
+        public void viewAttendance()
+        {
+            using (AttendanceRecordsForm attendanceForm =
+                new AttendanceRecordsForm(false, this))
+            {
+                attendanceForm.Text =
+                    "tagUMpay - My Attendance (" + FullName + ")";
+
+                attendanceForm.ShowDialog();
+            }
+        }
+        public void viewPayroll()
+        {
+            using (PayrollRecordsForm payrollForm =
+                new PayrollRecordsForm(false, this))
+            {
+                payrollForm.Text =
+                    "tagUMpay - My Payroll (" + FullName + ")";
+
+                payrollForm.ShowDialog();
+            }
+        }
+
+
+        public override void getDashboardOptions()
+        {
+            EmployeeDashboardForm employeeForm = new EmployeeDashboardForm(this);
+            employeeForm.ShowDialog();
+        }
+        public override string ToString()
+        {
+            return EmployeeId + " - " + FullName;
+        }
+    }
+}.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\EmployeeManager.cs 
+========================================== 
+﻿
+using System.Collections.Generic;
+
+namespace tagUMpay
+{
+    public class EmployeeManager
+    {
+        // Temporary storage for employee records
+        private static List<Employee> employees = new List<Employee>();
+
+        // Automatically generates employee IDs
+        private static int nextEmployeeId = 102;
+
+        // Add the sample employee when the application starts
+        static EmployeeManager()
+        {
+            Employee sampleEmployee = new Employee
+            {
+                EmployeeId = 101,
+                UserId = 2,
+                Username = "jdelacruz",
+                PasswordHash = "emp123",
+                FirstName = "Juan",
+                MiddleName = "Dela",
+                LastName = "Cruz",
+                NameExtension = "",
+                PositionId = 1,
+                ContactInfo = "0917-555-0101",
+                EmploymentStatus = "Regular"
+            };
+
+            employees.Add(sampleEmployee);
+        }
+
+        // ADD EMPLOYEE
+        public static bool AddEmployee(Employee employee)
+        {
+            foreach (Employee emp in employees)
+            {
+                if (emp.Username == employee.Username)
+                {
+                    return false;
+                }
+            }
+
+            employee.EmployeeId = nextEmployeeId;
+            employee.UserId = nextEmployeeId;
+
+            nextEmployeeId++;
+
+            employees.Add(employee);
+
+            return true;
+        }
+
+        // GET ALL EMPLOYEES
+        public static List<Employee> GetAllEmployees()
+        {
+            return new List<Employee>(employees);
+        }
+
+        // FIND EMPLOYEE BY ID
+        public static Employee GetEmployeeById(int employeeId)
+        {
+            foreach (Employee emp in employees)
+            {
+                if (emp.EmployeeId == employeeId)
+                {
+                    return emp;
+                }
+            }
+
+            return null;
+        }
+
+        // FIND EMPLOYEE BY USERNAME
+        public static Employee GetEmployeeByUsername(string username)
+        {
+            foreach (Employee emp in employees)
+            {
+                if (emp.Username == username)
+                {
+                    return emp;
+                }
+            }
+
+            return null;
+        }
+
+        // UPDATE EMPLOYEE
+        public static bool UpdateEmployee(Employee updatedEmployee)
+        {
+            foreach (Employee emp in employees)
+            {
+                if (emp.EmployeeId == updatedEmployee.EmployeeId)
+                {
+                    // Check if another employee uses the username
+                    foreach (Employee other in employees)
+                    {
+                        if (other.EmployeeId != emp.EmployeeId &&
+                            other.Username == updatedEmployee.Username)
+                        {
+                            return false;
+                        }
+                    }
+
+                    emp.FirstName = updatedEmployee.FirstName;
+                    emp.MiddleName = updatedEmployee.MiddleName;
+                    emp.LastName = updatedEmployee.LastName;
+                    emp.NameExtension = updatedEmployee.NameExtension;
+                    emp.PositionId = updatedEmployee.PositionId;
+                    emp.ContactInfo = updatedEmployee.ContactInfo;
+                    emp.EmploymentStatus = updatedEmployee.EmploymentStatus;
+                    emp.Username = updatedEmployee.Username;
+
+                    // Only update password if a new one was entered
+                    if (!string.IsNullOrWhiteSpace(updatedEmployee.PasswordHash))
+                    {
+                        emp.PasswordHash = updatedEmployee.PasswordHash;
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // DELETE EMPLOYEE
+        public static bool DeleteEmployee(int employeeId)
+        {
+            // Protect the sample employee account
+            if (employeeId == 101)
+            {
+                return false;
+            }
+
+            Employee employee = GetEmployeeById(employeeId);
+
+            if (employee != null)
+            {
+                employees.Remove(employee);
+                return true;
+            }
+
+            return false;
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\PayrollRecord.cs 
+========================================== 
+﻿
+using System;
+
+namespace tagUMpay
+{
+    public class PayrollRecord
+    {
+        public int EmployeeId { get; set; }
+
+        public string EmployeeName { get; set; }
+
+        public DateTime PeriodFrom { get; set; }
+
+        public DateTime PeriodTo { get; set; }
+
+        public int DaysWorked { get; set; }
+
+        public int DaysPaidLeave { get; set; }
+
+        public int DaysAbsent { get; set; }
+
+        public decimal OvertimeHours { get; set; }
+
+        public decimal BasicPay { get; set; }
+
+        public decimal OvertimePay { get; set; }
+
+        public decimal GrossPay { get; set; }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\PayrollRecordManager.cs 
+========================================== 
+﻿
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace tagUMpay
+{
+    public static class PayrollRecordManager
+    {
+        // TEMPORARY IN-MEMORY STORAGE.
+        // This list will be replaced with MySQL queries later.
+        private static List<PayrollRecord> payrollRecords =
+            new List<PayrollRecord>();
+
+        // SAVE PAYROLL RECORD
+        public static bool SaveRecord(PayrollRecord newRecord)
+        {
+            if (newRecord == null ||
+                newRecord.EmployeeId <= 0 ||
+                newRecord.PeriodFrom.Date > newRecord.PeriodTo.Date)
+            {
+                return false;
+            }
+
+            // Prevent duplicate payroll for the same employee
+            // and the same payroll period.
+            bool alreadyExists = payrollRecords.Any(record =>
+                record.EmployeeId == newRecord.EmployeeId &&
+                record.PeriodFrom.Date == newRecord.PeriodFrom.Date &&
+                record.PeriodTo.Date == newRecord.PeriodTo.Date);
+
+            if (alreadyExists)
+            {
+                return false;
+            }
+
+            payrollRecords.Add(newRecord);
+
+            return true;
+        }
+
+        // GET ALL PAYROLL RECORDS
+        public static List<PayrollRecord> GetAllRecords()
+        {
+            return new List<PayrollRecord>(payrollRecords);
+        }
+
+        // GET PAYROLL RECORDS BY EMPLOYEE
+        public static List<PayrollRecord> GetRecordsByEmployee(
+            int employeeId)
+        {
+            return payrollRecords
+                .Where(record => record.EmployeeId == employeeId)
+                .ToList();
+        }
+
+        // GET PAYROLL RECORDS BY PAY PERIOD
+        public static List<PayrollRecord> GetRecordsByPeriod(
+            DateTime fromDate,
+            DateTime toDate)
+        {
+            return payrollRecords
+                .Where(record =>
+                    record.PeriodFrom.Date == fromDate.Date &&
+                    record.PeriodTo.Date == toDate.Date)
+                .ToList();
+        }
+
+        // CHECK IF PAYROLL ALREADY EXISTS
+        public static bool PayrollExists(
+            int employeeId,
+            DateTime fromDate,
+            DateTime toDate)
+        {
+            return payrollRecords.Any(record =>
+                record.EmployeeId == employeeId &&
+                record.PeriodFrom.Date == fromDate.Date &&
+                record.PeriodTo.Date == toDate.Date);
+        }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\Position.cs 
+========================================== 
+﻿
+namespace tagUMpay
+{
+    public class Position
+    {
+        public int PositionId { get; set; }
+        public string PositionName { get; set; }
+        public decimal DailyRate { get; set; }
+        public decimal OvertimeRate { get; set; }
+
+        public Position(
+            int positionId,
+            string positionName,
+            decimal dailyRate,
+            decimal overtimeRate)
+        {
+            PositionId = positionId;
+            PositionName = positionName;
+            DailyRate = dailyRate;
+            OvertimeRate = overtimeRate;
+        }
+    }
+}
+
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\PositionManager.cs 
+========================================== 
+﻿
+using System.Collections.Generic;
+
+namespace tagUMpay
+{
+    public static class PositionManager
+    {
+        private static List<Position> positions = new List<Position>
+        {
+            new Position(1, "Office Assistant", 550.00m, 85.94m),
+            new Position(2, "Administrative Assistant", 600.00m, 93.75m),
+            new Position(3, "HR Assistant", 650.00m, 101.56m),
+            new Position(4, "Accounting Clerk", 650.00m, 101.56m),
+            new Position(5, "Sales Associate", 600.00m, 93.75m),
+            new Position(6, "IT Support Specialist", 750.00m, 117.19m),
+            new Position(7, "Office Supervisor", 850.00m, 132.81m)
+        };
+
+        // Returns all available positions.
+        public static List<Position> GetAllPositions()
+        {
+            return new List<Position>(positions);
+        }
+
+        // Finds a position using its Position ID.
+        public static Position GetPositionById(int positionId)
+        {
+            return positions.Find(
+                position => position.PositionId == positionId
+            );
+        }
+    }
+}
+.
+========================================== 
+FILE: C:\Users\user\Desktop\tagUMpay\Models\User.cs 
+========================================== 
+using System;
+
+namespace tagUMpay
+{
+    public abstract class User
+    {
+        private int userId;
+        private string username;
+        private string passwordHash;
+        private string enteredPassword;
+
+        public int UserId
+        {
+            get { return userId; }
+            set { userId = value; }
+        }
+
+        public string Username
+        {
+            get { return username; }
+            set { username = value; }
+        }
+
+        public string PasswordHash
+        {
+            get { return passwordHash; }
+            set { passwordHash = value; }
+        }
+
+        public void SetEnteredPassword(string password)
+        {
+            enteredPassword = password;
+        }
+
+        public bool authenticate()
+        {
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(enteredPassword))
+            {
+                return false;
+            }
+
+            return passwordHash == enteredPassword;
+        }
+
+        public abstract void getDashboardOptions();
+    }
+}.
