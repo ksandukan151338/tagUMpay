@@ -1,11 +1,11 @@
-﻿
-
-using System;
+﻿using System;
 
 namespace tagUMpay
 {
     public class AttendanceRecord
     {
+        public int AttendanceId { get; set; }
+
         public int EmployeeId { get; set; }
 
         public DateTime AttendanceDate { get; set; }

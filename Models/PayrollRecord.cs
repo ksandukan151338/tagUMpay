@@ -1,10 +1,11 @@
-﻿
-using System;
+﻿using System;
 
 namespace tagUMpay
 {
     public class PayrollRecord
     {
+        public int PayrollId { get; set; }
+
         public int EmployeeId { get; set; }
 
         public string EmployeeName { get; set; }
@@ -28,4 +29,3 @@ namespace tagUMpay
         public decimal GrossPay { get; set; }
     }
 }
-

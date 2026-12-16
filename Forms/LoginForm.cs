@@ -114,24 +114,13 @@ namespace tagUMpay
 
         private User FindAccount(string username)
         {
-            // KEEP THE EXISTING ADMIN ACCOUNT
-            if (username == "admin")
+            Admin admin = DatabaseHelper.GetAdminByUsername(username);
+            if (admin != null)
             {
-                Admin admin = new Admin();
-
-                admin.UserId = 1;
-                admin.AdminId = 1;
-                admin.Username = "admin";
-                admin.PasswordHash = "admin123";
-
                 return admin;
             }
 
-            // FIND EMPLOYEES FROM TEMPORARY EMPLOYEE STORAGE.
-            // This includes the sample employee and newly added employees.
-            Employee employee =
-                EmployeeManager.GetEmployeeByUsername(username);
-
+            Employee employee = EmployeeManager.GetEmployeeByUsername(username);
             if (employee != null)
             {
                 return employee;
@@ -144,26 +133,38 @@ namespace tagUMpay
         {
             lblMessage.Text = "";
 
-            User currentUser = FindAccount(txtUsername.Text.Trim());
-
-            if (currentUser == null)
+            try
             {
-                lblMessage.Text = "Invalid username or password.";
-                return;
+                User currentUser = FindAccount(txtUsername.Text.Trim());
+
+                if (currentUser == null)
+                {
+                    lblMessage.Text = "Invalid username or password.";
+                    return;
+                }
+
+                currentUser.SetEnteredPassword(txtPassword.Text);
+
+                if (!currentUser.authenticate())
+                {
+                    lblMessage.Text = "Invalid username or password.";
+                    return;
+                }
+
+                txtPassword.Clear();
+                Hide();
+                currentUser.getDashboardOptions();
+                Show();
             }
-
-            currentUser.SetEnteredPassword(txtPassword.Text);
-
-            if (!currentUser.authenticate())
+            catch (Exception ex)
             {
-                lblMessage.Text = "Invalid username or password.";
-                return;
+                MessageBox.Show(
+                    "Database connection error: " + ex.Message,
+                    "Connection Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
             }
-
-            txtPassword.Clear();
-            Hide();
-            currentUser.getDashboardOptions();
-            Show();
         }
     }
 }

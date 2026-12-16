@@ -1,33 +1,67 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using MySql.Data.MySqlClient;
 
 namespace tagUMpay
 {
     public static class PositionManager
     {
-        private static List<Position> positions = new List<Position>
-        {
-            new Position(1, "Office Assistant", 550.00m, 85.94m),
-            new Position(2, "Administrative Assistant", 600.00m, 93.75m),
-            new Position(3, "HR Assistant", 650.00m, 101.56m),
-            new Position(4, "Accounting Clerk", 650.00m, 101.56m),
-            new Position(5, "Sales Associate", 600.00m, 93.75m),
-            new Position(6, "IT Support Specialist", 750.00m, 117.19m),
-            new Position(7, "Office Supervisor", 850.00m, 132.81m)
-        };
-
-        // Returns all available positions.
+        // Returns all available positions from MySQL.
         public static List<Position> GetAllPositions()
         {
-            return new List<Position>(positions);
+            List<Position> positions = new List<Position>();
+
+            const string query = @"
+                SELECT positionId, positionName, dailyRate, overtimeRate
+                FROM positionstb
+                ORDER BY positionId ASC;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            using (MySqlDataReader reader = cmd.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    positions.Add(new Position(
+                        reader.GetInt32("positionId"),
+                        reader.GetString("positionName"),
+                        reader.GetDecimal("dailyRate"),
+                        reader.GetDecimal("overtimeRate")
+                    ));
+                }
+            }
+
+            return positions;
         }
 
-        // Finds a position using its Position ID.
+        // Finds a position using its Position ID from MySQL.
         public static Position GetPositionById(int positionId)
         {
-            return positions.Find(
-                position => position.PositionId == positionId
-            );
+            const string query = @"
+                SELECT positionId, positionName, dailyRate, overtimeRate
+                FROM positionstb
+                WHERE positionId = @positionId
+                LIMIT 1;";
+
+            using (MySqlConnection conn = DatabaseHelper.GetConnection())
+            using (MySqlCommand cmd = new MySqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@positionId", positionId);
+
+                using (MySqlDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        return new Position(
+                            reader.GetInt32("positionId"),
+                            reader.GetString("positionName"),
+                            reader.GetDecimal("dailyRate"),
+                            reader.GetDecimal("overtimeRate")
+                        );
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }
