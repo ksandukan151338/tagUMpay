@@ -31,6 +31,8 @@ namespace tagUMpay
             this.isAdmin = isAdmin;
             currentEmployee = employee;
 
+            ApplyThemeStyles();
+
             cmbRecEmployee.DropDownStyle = ComboBoxStyle.DropDown;
             cmbRecEmployee.AutoCompleteMode = AutoCompleteMode.None;
             cmbRecEmployee.AutoCompleteSource = AutoCompleteSource.None;
@@ -52,7 +54,6 @@ namespace tagUMpay
 
             lblStatus.Text = "Attendance Action";
 
-            // Start the time picker at the current computer time.
             dtpTime.Value = DateTime.Now;
             cmbStatus.SelectedIndexChanged += cmbStatus_SelectedIndexChanged;
             UpdateTimeInputForAction();
@@ -77,21 +78,44 @@ namespace tagUMpay
                 lblEmployee.Visible = false;
                 cmbEmployee.Visible = false;
 
-                // Reposition the From and To date filters to the left side
                 lblFrom.Location = new Point(19, 12);
                 dtpFrom.Location = new Point(19, lblFrom.Bottom + 6);
                 lblTo.Location = new Point(dtpFrom.Right + 24, 12);
                 dtpTo.Location = new Point(dtpFrom.Right + 24, lblTo.Bottom + 6);
 
-                // Default the range to the full current month
                 dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
                 dtpTo.Value = DateTime.Today;
             }
 
-            // Dynamically adjust pnlFilter height so dgvAttendance never overlaps the DateTimePickers
             pnlFilter.Height = dtpFrom.Bottom + 16;
 
             LoadAttendanceRecords();
+        }
+
+        private void ApplyThemeStyles()
+        {
+            BackColor = AppTheme.BlushCanvas;
+
+            Panel topBanner = AppTheme.CreateTopBanner(
+                isAdmin ? "Attendance Management & Logs" : "My Attendance History",
+                compact: true
+            );
+            Controls.Add(topBanner);
+            topBanner.SendToBack();
+
+            pnlFilter.BackColor = AppTheme.PowderWhite;
+            grpRecord.BackColor = AppTheme.PowderWhite;
+            grpRecord.ForeColor = AppTheme.MidnightBurgundy;
+            grpRecord.Font = AppTheme.SubheadingFont(10f);
+
+            AppTheme.StyleDataGridView(dgvAttendance);
+            AppTheme.StylePrimaryButton(btnSave);
+            AppTheme.StyleSecondaryButton(btnClear);
+
+            lblDaysWorked.ForeColor = AppTheme.MidnightBurgundy;
+            lblDaysWorked.Font = AppTheme.SubheadingFont(10f);
+            lblDaysAbsent.ForeColor = AppTheme.MidnightBurgundy;
+            lblDaysAbsent.Font = AppTheme.SubheadingFont(10f);
         }
 
         private void cmbStatus_SelectedIndexChanged(object? sender, EventArgs e)
@@ -120,7 +144,6 @@ namespace tagUMpay
             }
         }
 
-        // LOAD EMPLOYEES INTO THE COMBOBOXES
         private void LoadEmployeeChoices()
         {
             try
@@ -191,7 +214,6 @@ namespace tagUMpay
                 return null;
             }
 
-            // 1. Exact ID match
             if (int.TryParse(typed, out int typedId))
             {
                 Employee? byId = attendanceEmployees.FirstOrDefault(emp => emp.EmployeeId == typedId);
@@ -199,7 +221,6 @@ namespace tagUMpay
                     return byId;
             }
 
-            // 2. Exact formatted string ("101 - Juan D. Cruz") or exact FullName match
             Employee? exactMatch = attendanceEmployees.FirstOrDefault(emp =>
                 string.Equals(
                     emp.EmployeeId + " - " + emp.FullName,
@@ -213,7 +234,6 @@ namespace tagUMpay
             if (exactMatch != null)
                 return exactMatch;
 
-            // 3. Unique partial match on ID or FullName
             List<Employee> partialMatches = attendanceEmployees.Where(emp =>
                 emp.FullName.IndexOf(typed, StringComparison.OrdinalIgnoreCase) >= 0 ||
                 emp.EmployeeId.ToString().Contains(typed)).ToList();
@@ -224,14 +244,12 @@ namespace tagUMpay
             return null;
         }
 
-        // AUTOMATIC FILTERING
         private void FilterControls_ValueChanged(
             object? sender, EventArgs e)
         {
             LoadAttendanceRecords();
         }
 
-        // LOAD ATTENDANCE RECORDS
         private void LoadAttendanceRecords()
         {
             dgvAttendance.Rows.Clear();
@@ -309,7 +327,6 @@ namespace tagUMpay
             }
         }
 
-        // UPDATE DAYS WORKED AND ABSENCES
         private void UpdateAttendanceSummary(
             List<AttendanceRecord> records)
         {
@@ -326,18 +343,12 @@ namespace tagUMpay
             );
 
             lblDaysWorked.Text =
-                "Days Worked: " + daysWorked;
+                "Days Worked: " + daysWorked + " | Paid Leave: " + paidLeaveDays;
 
             lblDaysAbsent.Text =
                 "Total Absences: " + daysAbsent;
-
-            // Include paid leave in the worked/paid-day summary.
-            // The payroll grid will also show paid leave separately.
-            lblDaysWorked.Text +=
-                " | Paid Leave: " + paidLeaveDays;
         }
 
-        // SAVE ATTENDANCE RECORD
         private void btnSave_Click(object? sender, EventArgs e)
         {
             if (!isAdmin)
@@ -385,7 +396,6 @@ namespace tagUMpay
                     AttendanceDate = attendanceDate
                 };
 
-                // TIME IN
                 if (action == "Time In")
                 {
                     if (existingRecord != null &&
@@ -403,19 +413,14 @@ namespace tagUMpay
                     }
 
                     newRecord.Status = "Present";
+                    newRecord.TimeIn = attendanceDate.Add(dtpTime.Value.TimeOfDay);
 
-                    newRecord.TimeIn =
-                        attendanceDate.Add(dtpTime.Value.TimeOfDay);
-
-                    // Preserve an existing Time Out if one is present.
                     if (existingRecord != null &&
                         existingRecord.Status == "Present")
                     {
                         newRecord.TimeOut = existingRecord.TimeOut;
                     }
                 }
-
-                // TIME OUT
                 else if (action == "Time Out")
                 {
                     if (existingRecord == null ||
@@ -460,19 +465,13 @@ namespace tagUMpay
                     }
 
                     newRecord.Status = "Present";
-
-                    // Preserve the existing Time In.
                     newRecord.TimeIn = existingRecord.TimeIn;
                     newRecord.TimeOut = selectedTimeOut;
                 }
-
-                // MARK ABSENT
                 else if (action == "Mark Absent")
                 {
                     newRecord.Status = "Absent";
                 }
-
-                // MARK PAID LEAVE
                 else if (action == "Paid Leave")
                 {
                     newRecord.Status = "Paid Leave";
@@ -526,7 +525,6 @@ namespace tagUMpay
             }
         }
 
-        // CLEAR RECORD INPUTS
         private void btnClear_Click(object? sender, EventArgs e)
         {
             ClearRecordFields();
@@ -538,8 +536,6 @@ namespace tagUMpay
 
             dtpRecDate.Value = DateTime.Today;
             cmbStatus.SelectedIndex = 0;
-
-            // Reset the time picker to the current time.
             dtpTime.Value = DateTime.Now;
             UpdateTimeInputForAction();
         }

@@ -23,40 +23,45 @@ namespace tagUMpay
         private void SetupUI()
         {
             Text = "tagUMpay - Delete Employee";
-            Size = new Size(850, 520);
+            Size = new Size(880, 580);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            BackColor = AppTheme.BlushCanvas;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+
+            Panel header = AppTheme.CreateTopBanner("Remove Employee Record", compact: true);
+
+            Panel card = AppTheme.CreateRoundedCard(16);
+            card.Location = new Point(24, header.Height + 18);
+            card.Size = new Size(816, 460);
 
             Label lblTitle = new Label
             {
-                Text = "Delete Employee",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(25, 20),
-                AutoSize = true
+                Text = "Select an Employee to Remove",
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(24, 18),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
             Label lblSearch = new Label
             {
                 Text = "Search Employee (Name, ID, or Position):",
-                Location = new Point(25, 75),
+                Location = new Point(24, 54),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9)
+                Font = AppTheme.LabelFont(9f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                BackColor = Color.Transparent
             };
 
-            txtSearch = new TextBox
-            {
-                Location = new Point(25, 100),
-                Width = 780,
-                Font = new Font("Segoe UI", 10)
-            };
-
+            txtSearch = AppTheme.CreateRoundedInputBox(card, new Point(24, 78), 768);
             txtSearch.TextChanged += (s, e) => LoadEmployees();
 
             dgvEmployees = new DataGridView
             {
-                Location = new Point(25, 145),
-                Size = new Size(780, 300),
+                Location = new Point(24, 126),
+                Size = new Size(768, 286),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -67,10 +72,10 @@ namespace tagUMpay
                 SelectionMode =
                     DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
-                BackgroundColor = Color.White,
-                Font = new Font("Segoe UI", 9),
                 AutoGenerateColumns = false
             };
+
+            AppTheme.StyleDataGridView(dgvEmployees);
 
             dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
             dgvEmployees.Columns.Add("FullName", "Full Name");
@@ -82,21 +87,23 @@ namespace tagUMpay
 
             Label lblInstruction = new Label
             {
-                Text = "Click an employee row to view their information.",
-                Location = new Point(25, 455),
+                Text = "Click any employee row to review and confirm deletion.",
+                Location = new Point(24, 422),
                 AutoSize = true,
-                ForeColor = Color.Gray,
-                Font = new Font("Segoe UI", 8)
+                ForeColor = AppTheme.MutedText,
+                Font = AppTheme.LabelFont(8.5f),
+                BackColor = Color.Transparent
             };
 
-            Controls.Add(lblTitle);
-            Controls.Add(lblSearch);
-            Controls.Add(txtSearch);
-            Controls.Add(dgvEmployees);
-            Controls.Add(lblInstruction);
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(lblSearch);
+            card.Controls.Add(dgvEmployees);
+            card.Controls.Add(lblInstruction);
+
+            Controls.Add(card);
+            Controls.Add(header);
         }
 
-        // LOAD AND SEARCH EMPLOYEES
         private void LoadEmployees()
         {
             dgvEmployees.Rows.Clear();
@@ -137,7 +144,6 @@ namespace tagUMpay
             }
         }
 
-        // OPEN SELECTED EMPLOYEE DETAILS
         private void DgvEmployees_CellClick(
             object? sender, DataGridViewCellEventArgs e)
         {
@@ -156,7 +162,6 @@ namespace tagUMpay
                 deleteForm.ShowDialog(this);
             }
 
-            // Refresh the list after deletion.
             LoadEmployees();
         }
     }
@@ -170,34 +175,32 @@ namespace tagUMpay
         public DeleteEmployeeDetailsForm(Employee employee)
         {
             selectedEmployee = employee;
-
             SetupUI();
         }
 
         private void SetupUI()
         {
             Text = "tagUMpay - Employee Information";
-            Size = new Size(470, 530);
+            Size = new Size(490, 590);
             StartPosition = FormStartPosition.CenterParent;
-            BackColor = Color.White;
+            BackColor = AppTheme.BlushCanvas;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
+
+            Panel header = AppTheme.CreateTopBanner("Confirm Deletion", compact: true);
+
+            Panel card = AppTheme.CreateRoundedCard(16);
+            card.Location = new Point(24, header.Height + 18);
+            card.Size = new Size(426, 465);
 
             Label lblTitle = new Label
             {
                 Text = "Employee Information",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(25, 20),
-                AutoSize = true
-            };
-
-            GroupBox grpDetails = new GroupBox
-            {
-                Text = "Employee Details",
-                Location = new Point(25, 75),
-                Size = new Size(405, 340),
-                Font = new Font("Segoe UI", 9, FontStyle.Bold)
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(24, 18),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
             Position? position = PositionManager.GetPositionById(selectedEmployee.PositionId);
@@ -228,43 +231,40 @@ namespace tagUMpay
             Label lblDetails = new Label
             {
                 Text = details,
-                Location = new Point(15, 30),
-                Size = new Size(375, 295),
-                Font = new Font("Segoe UI", 9, FontStyle.Regular)
+                Location = new Point(24, 58),
+                Size = new Size(378, 330),
+                Font = AppTheme.LabelFont(9.5f),
+                ForeColor = AppTheme.InkDark,
+                BackColor = Color.Transparent
             };
-
-            grpDetails.Controls.Add(lblDetails);
 
             Button btnDelete = new Button
             {
                 Text = "DELETE EMPLOYEE",
-                Location = new Point(25, 430),
-                Size = new Size(195, 40),
-                BackColor = Color.FromArgb(122, 28, 28),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(24, 400),
+                Size = new Size(182, 42)
             };
-
+            AppTheme.StylePrimaryButton(btnDelete);
             btnDelete.Click += BtnDelete_Click;
 
             Button btnCancel = new Button
             {
                 Text = "CANCEL",
-                Location = new Point(235, 430),
-                Size = new Size(195, 40),
-                BackColor = Color.LightGray,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(220, 400),
+                Size = new Size(182, 42)
             };
-
+            AppTheme.StyleSecondaryButton(btnCancel);
             btnCancel.Click += (s, e) => Close();
 
-            Controls.Add(lblTitle);
-            Controls.Add(grpDetails);
-            Controls.Add(btnDelete);
-            Controls.Add(btnCancel);
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(lblDetails);
+            card.Controls.Add(btnDelete);
+            card.Controls.Add(btnCancel);
+
+            Controls.Add(card);
+            Controls.Add(header);
         }
 
-        // DELETE CONFIRMATION
         private void BtnDelete_Click(object? sender, EventArgs e)
         {
             if (selectedEmployee.EmployeeId == 101)

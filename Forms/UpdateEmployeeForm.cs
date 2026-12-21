@@ -23,40 +23,45 @@ namespace tagUMpay
         private void SetupUI()
         {
             Text = "tagUMpay - Update Employee";
-            Size = new Size(850, 520);
+            Size = new Size(880, 580);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            BackColor = AppTheme.BlushCanvas;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+
+            Panel header = AppTheme.CreateTopBanner("Update Employee Records", compact: true);
+
+            Panel card = AppTheme.CreateRoundedCard(16);
+            card.Location = new Point(24, header.Height + 18);
+            card.Size = new Size(816, 460);
 
             Label lblTitle = new Label
             {
-                Text = "Update Employee",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(25, 20),
-                AutoSize = true
+                Text = "Select an Employee to Edit",
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(24, 18),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
             Label lblSearch = new Label
             {
-                Text = "Search Employee (Name or ID):",
-                Location = new Point(25, 75),
+                Text = "Search Employee (Name, ID, or Position):",
+                Location = new Point(24, 54),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9)
+                Font = AppTheme.LabelFont(9f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                BackColor = Color.Transparent
             };
 
-            txtSearch = new TextBox
-            {
-                Location = new Point(25, 100),
-                Width = 780,
-                Font = new Font("Segoe UI", 10)
-            };
-
+            txtSearch = AppTheme.CreateRoundedInputBox(card, new Point(24, 78), 768);
             txtSearch.TextChanged += (s, e) => LoadEmployees();
 
             dgvEmployees = new DataGridView
             {
-                Location = new Point(25, 145),
-                Size = new Size(780, 300),
+                Location = new Point(24, 126),
+                Size = new Size(768, 286),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -67,10 +72,10 @@ namespace tagUMpay
                 SelectionMode =
                     DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
-                BackgroundColor = Color.White,
-                Font = new Font("Segoe UI", 9),
                 AutoGenerateColumns = false
             };
+
+            AppTheme.StyleDataGridView(dgvEmployees);
 
             dgvEmployees.Columns.Add("EmployeeId", "Employee ID");
             dgvEmployees.Columns.Add("FullName", "Full Name");
@@ -82,21 +87,23 @@ namespace tagUMpay
 
             Label lblInstruction = new Label
             {
-                Text = "Click an employee row to update their information.",
-                Location = new Point(25, 455),
+                Text = "Click any employee row to modify their details.",
+                Location = new Point(24, 422),
                 AutoSize = true,
-                ForeColor = Color.Gray,
-                Font = new Font("Segoe UI", 8)
+                ForeColor = AppTheme.MutedText,
+                Font = AppTheme.LabelFont(8.5f),
+                BackColor = Color.Transparent
             };
 
-            Controls.Add(lblTitle);
-            Controls.Add(lblSearch);
-            Controls.Add(txtSearch);
-            Controls.Add(dgvEmployees);
-            Controls.Add(lblInstruction);
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(lblSearch);
+            card.Controls.Add(dgvEmployees);
+            card.Controls.Add(lblInstruction);
+
+            Controls.Add(card);
+            Controls.Add(header);
         }
 
-        // LOAD AND SEARCH EMPLOYEES
         private void LoadEmployees()
         {
             dgvEmployees.Rows.Clear();
@@ -132,13 +139,11 @@ namespace tagUMpay
                         emp.EmploymentStatus
                     );
 
-                    // Keep the actual employee object in the row.
                     dgvEmployees.Rows[rowIndex].Tag = emp;
                 }
             }
         }
 
-        // OPEN THE SELECTED EMPLOYEE
         private void DgvEmployees_CellClick(
             object? sender, DataGridViewCellEventArgs e)
         {
@@ -157,7 +162,6 @@ namespace tagUMpay
                 editForm.ShowDialog(this);
             }
 
-            // Refresh the list after updating.
             LoadEmployees();
         }
     }
@@ -196,57 +200,60 @@ namespace tagUMpay
         private void SetupUI()
         {
             Text = "tagUMpay - Edit Employee";
-            Size = new Size(450, 700);
+            Size = new Size(470, 720);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            BackColor = AppTheme.BlushCanvas;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
+
+            Panel header = AppTheme.CreateTopBanner("Edit Employee Profile", compact: true);
 
             pnlContent = new Panel
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
-                AutoScrollMinSize = new Size(0, 900)
+                BackColor = AppTheme.PowderWhite,
+                AutoScrollMinSize = new Size(0, 910)
             };
 
             Controls.Add(pnlContent);
+            Controls.Add(header);
 
             Label lblTitle = new Label
             {
                 Text = "Update Employee Details",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(25, 20),
-                AutoSize = true
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(30, 18),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
-
             pnlContent.Controls.Add(lblTitle);
 
             // Employee ID (READ ONLY)
-            AddLabel("Employee ID (Cannot be changed)", 30, 75);
+            AddLabel("Employee ID (Cannot be changed)", 30, 62);
 
-            TextBox txtEmployeeId = AddTextBox(30, 100);
+            TextBox txtEmployeeId = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 86), 380);
             txtEmployeeId.ReadOnly = true;
             txtEmployeeId.Text = selectedEmployee.EmployeeId.ToString();
-            txtEmployeeId.BackColor = Color.LightGray;
 
-            AddLabel("First Name", 30, 140);
-            txtFirstName = AddTextBox(30, 165);
+            AddLabel("First Name", 30, 132);
+            txtFirstName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 156), 380);
 
-            AddLabel("Middle Name (Optional)", 30, 205);
-            txtMiddleName = AddTextBox(30, 230);
+            AddLabel("Middle Name (Optional)", 30, 202);
+            txtMiddleName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 226), 380);
 
-            AddLabel("Last Name", 30, 270);
-            txtLastName = AddTextBox(30, 295);
+            AddLabel("Last Name", 30, 272);
+            txtLastName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 296), 380);
 
-            AddLabel("Name Extension", 30, 335);
+            AddLabel("Name Extension", 30, 342);
 
             cmbExtension = new ComboBox
             {
-                Location = new Point(30, 360),
-                Width = 360,
+                Location = new Point(30, 366),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10)
+                Font = AppTheme.InputFont()
             };
 
             cmbExtension.Items.AddRange(new object[]
@@ -257,23 +264,26 @@ namespace tagUMpay
             cmbExtension.SelectedIndex = 0;
             cmbExtension.SelectedIndexChanged +=
                 CmbExtension_SelectedIndexChanged;
-
             pnlContent.Controls.Add(cmbExtension);
 
-            AddLabel("Enter Other Extension", 30, 395);
-            txtOtherExtension = AddTextBox(30, 420);
+            AddLabel("Enter Other Extension", 30, 404);
+            txtOtherExtension = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 428), 380);
             txtOtherExtension.Visible = false;
             txtOtherExtension.Enabled = false;
+            if (txtOtherExtension.Parent != null)
+            {
+                txtOtherExtension.Parent.Visible = false;
+            }
 
             // Position Dropdown
-            AddLabel("Position", 30, 460);
+            AddLabel("Position", 30, 474);
 
             cmbPosition = new ComboBox
             {
-                Location = new Point(30, 485),
-                Width = 360,
+                Location = new Point(30, 498),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10),
+                Font = AppTheme.InputFont(),
                 FormattingEnabled = true
             };
 
@@ -284,20 +294,19 @@ namespace tagUMpay
                     e.Value = pos.PositionName + " (₱" + pos.DailyRate.ToString("N2") + "/day)";
                 }
             };
-
             pnlContent.Controls.Add(cmbPosition);
 
-            AddLabel("Contact Information", 30, 525);
-            txtContactInfo = AddTextBox(30, 550);
+            AddLabel("Contact Information", 30, 536);
+            txtContactInfo = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 560), 380);
 
-            AddLabel("Employment Status", 30, 590);
+            AddLabel("Employment Status", 30, 606);
 
             cmbStatus = new ComboBox
             {
-                Location = new Point(30, 615),
-                Width = 360,
+                Location = new Point(30, 630),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10)
+                Font = AppTheme.InputFont()
             };
 
             cmbStatus.Items.AddRange(new object[]
@@ -307,41 +316,30 @@ namespace tagUMpay
                 "Contractual",
                 "Part-Time"
             });
-
             pnlContent.Controls.Add(cmbStatus);
 
-            AddLabel("Username", 30, 655);
-            txtUsername = AddTextBox(30, 680);
+            AddLabel("Username", 30, 668);
+            txtUsername = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 692), 380);
 
-            AddLabel("New Password (Leave blank to keep current password)", 30, 720);
-            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
-                pnlContent,
-                new Point(30, 745),
-                360,
-                new Font("Segoe UI", 10)
-            );
+            AddLabel("New Password (Leave blank to keep current password)", 30, 738);
+            txtPassword = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 762), 380, isPassword: true);
 
             Button btnUpdate = new Button
             {
                 Text = "UPDATE EMPLOYEE",
-                Location = new Point(30, 805),
-                Size = new Size(175, 40),
-                BackColor = Color.FromArgb(122, 28, 28),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(30, 818),
+                Size = new Size(184, 42)
             };
-
+            AppTheme.StylePrimaryButton(btnUpdate);
             btnUpdate.Click += BtnUpdate_Click;
 
             Button btnCancel = new Button
             {
                 Text = "CANCEL",
-                Location = new Point(215, 805),
-                Size = new Size(175, 40),
-                BackColor = Color.LightGray,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(226, 818),
+                Size = new Size(184, 42)
             };
-
+            AppTheme.StyleSecondaryButton(btnCancel);
             btnCancel.Click += (s, e) => Close();
 
             pnlContent.Controls.Add(btnUpdate);
@@ -423,11 +421,14 @@ namespace tagUMpay
 
             txtOtherExtension.Visible = isOther;
             txtOtherExtension.Enabled = isOther;
+            if (txtOtherExtension.Parent != null)
+            {
+                txtOtherExtension.Parent.Visible = isOther;
+            }
         }
 
         private void BtnUpdate_Click(object? sender, EventArgs e)
         {
-            // VALIDATE REQUIRED FIELDS
             if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
                 string.IsNullOrWhiteSpace(txtLastName.Text) ||
                 !(cmbPosition.SelectedItem is Position selectedPosition) ||
@@ -458,7 +459,6 @@ namespace tagUMpay
                 return;
             }
 
-            // CREATE UPDATED EMPLOYEE OBJECT
             Employee updatedEmployee = new Employee
             {
                 EmployeeId = selectedEmployee.EmployeeId,
@@ -484,19 +484,10 @@ namespace tagUMpay
             }
 
             updatedEmployee.PositionId = selectedPosition.PositionId;
-
-            updatedEmployee.ContactInfo =
-                txtContactInfo.Text.Trim();
-
-            updatedEmployee.EmploymentStatus =
-                cmbStatus.Text;
-
-            updatedEmployee.Username =
-                txtUsername.Text.Trim();
-
-            // Blank password means keep the existing password.
-            updatedEmployee.PasswordHash =
-                txtPassword.Text;
+            updatedEmployee.ContactInfo = txtContactInfo.Text.Trim();
+            updatedEmployee.EmploymentStatus = cmbStatus.Text;
+            updatedEmployee.Username = txtUsername.Text.Trim();
+            updatedEmployee.PasswordHash = txtPassword.Text;
 
             try
             {
@@ -543,24 +534,12 @@ namespace tagUMpay
                 Text = text,
                 Location = new Point(x, y),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9)
+                Font = AppTheme.LabelFont(9f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                BackColor = Color.Transparent
             };
 
             pnlContent.Controls.Add(label);
-        }
-
-        private TextBox AddTextBox(int x, int y)
-        {
-            TextBox textBox = new TextBox
-            {
-                Location = new Point(x, y),
-                Width = 360,
-                Font = new Font("Segoe UI", 10)
-            };
-
-            pnlContent.Controls.Add(textBox);
-
-            return textBox;
         }
     }
 }

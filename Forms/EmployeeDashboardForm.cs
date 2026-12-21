@@ -7,8 +7,12 @@ namespace tagUMpay
     public class EmployeeDashboardForm : Form
     {
         private readonly Employee currentEmployee;
+        private Panel topBanner;
+        private Panel mainContainer;
 
+#pragma warning disable CS8618
         public EmployeeDashboardForm(Employee employee)
+#pragma warning restore CS8618
         {
             currentEmployee = employee;
             SetupUI();
@@ -17,55 +21,47 @@ namespace tagUMpay
         private void SetupUI()
         {
             Text = "tagUMpay - Employee Self-Service Portal";
-            Size = new Size(620, 420);
+            MinimumSize = new Size(860, 560);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            WindowState = FormWindowState.Maximized;
+            BackColor = AppTheme.BlushCanvas;
 
-            Panel topPanel = new Panel
+            topBanner = AppTheme.CreateTopBanner(
+                "Employee Self-Service Portal",
+                portalBadgeText: "EMPLOYEE PORTAL  |  " + currentEmployee.FullName.ToUpperInvariant(),
+                onLogout: () => Close()
+            );
+
+            mainContainer = new Panel
             {
-                Dock = DockStyle.Top,
-                Height = 60,
-                BackColor = Color.FromArgb(122, 28, 28)
+                Size = new Size(760, 460),
+                BackColor = Color.Transparent
             };
 
-            Label lblTitle = new Label
-            {
-                Text = "Employee Self-Service Portal",
-                ForeColor = Color.FromArgb(201, 154, 46),
-                Font = new Font("Segoe UI", 14, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(20, 16)
-            };
+            // Profile Card (16px radius)
+            Panel profileCard = AppTheme.CreateRoundedCard(16);
+            profileCard.Location = new Point(0, 0);
+            profileCard.Size = new Size(760, 235);
 
-            Button btnLogout = new Button
-            {
-                Text = "Logout",
-                Location = new Point(500, 16),
-                Size = new Size(85, 28),
-                BackColor = Color.White,
-                ForeColor = Color.FromArgb(122, 28, 28),
-                FlatStyle = FlatStyle.Flat
-            };
-            btnLogout.Click += (s, e) => Close();
-
-            topPanel.Controls.Add(lblTitle);
-            topPanel.Controls.Add(btnLogout);
-
-            GroupBox grpProfile = new GroupBox
+            Label lblProfileHeading = new Label
             {
                 Text = "Personal Employment Details",
-                Location = new Point(25, 80),
-                Size = new Size(555, 145),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(28, 22),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
             string positionDisplay = "Position #" + currentEmployee.PositionId;
+            string rateDisplay = "";
             try
             {
                 Position? position = PositionManager.GetPositionById(currentEmployee.PositionId);
                 if (position != null)
                 {
                     positionDisplay = position.PositionName;
+                    rateDisplay = "  (₱" + position.DailyRate.ToString("N2") + "/day)";
                 }
             }
             catch
@@ -73,46 +69,133 @@ namespace tagUMpay
                 // Fallback to Position #ID if database lookup fails
             }
 
-            Label lblDetails = new Label
+            AddProfileField(profileCard, "EMPLOYEE ID", "#" + currentEmployee.EmployeeId, 28, 68);
+            AddProfileField(profileCard, "FULL NAME", currentEmployee.FullName, 260, 68);
+            AddProfileField(profileCard, "EMPLOYMENT STATUS", currentEmployee.EmploymentStatus, 530, 68);
+
+            AddProfileField(profileCard, "ASSIGNED POSITION", positionDisplay + rateDisplay, 28, 142);
+            AddProfileField(profileCard, "CONTACT INFORMATION", currentEmployee.ContactInfo, 420, 142);
+
+            profileCard.Controls.Add(lblProfileHeading);
+
+            // Self-Service Action Cards (16px radius)
+            Panel attendanceCard = AppTheme.CreateRoundedCard(16);
+            attendanceCard.Location = new Point(0, 258);
+            attendanceCard.Size = new Size(368, 195);
+
+            Label lblAttTitle = new Label
             {
-                Text =
-                    "Employee ID: " + currentEmployee.EmployeeId + "\n" +
-                    "Full Name: " + currentEmployee.FullName + "\n" +
-                    "Position: " + positionDisplay + "\n" +
-                    "Contact Info: " + currentEmployee.ContactInfo + "\n" +
-                    "Employment Status: " + currentEmployee.EmploymentStatus,
-                Location = new Point(15, 28),
-                Size = new Size(520, 105),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                Text = "Attendance Records",
+                Font = AppTheme.HeadingFont(13.5f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(24, 22),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
-            grpProfile.Controls.Add(lblDetails);
+
+            Label lblAttDesc = new Label
+            {
+                Text = "Review your daily Time In, Time Out, overtime hours, and leave logs.",
+                Font = AppTheme.LabelFont(9.5f),
+                ForeColor = AppTheme.MutedText,
+                Location = new Point(24, 56),
+                Size = new Size(320, 48),
+                BackColor = Color.Transparent
+            };
 
             Button btnViewAttendance = new Button
             {
-                Text = "View My Attendance",
-                Location = new Point(25, 250),
-                Size = new Size(265, 45),
-                BackColor = Color.FromArgb(245, 240, 240),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Text = "VIEW MY ATTENDANCE",
+                Location = new Point(24, 126),
+                Size = new Size(320, 42)
             };
+            AppTheme.StylePrimaryButton(btnViewAttendance);
             btnViewAttendance.Click += (s, e) => currentEmployee.viewAttendance();
+
+            attendanceCard.Controls.Add(lblAttTitle);
+            attendanceCard.Controls.Add(lblAttDesc);
+            attendanceCard.Controls.Add(btnViewAttendance);
+
+            Panel payrollCard = AppTheme.CreateRoundedCard(16);
+            payrollCard.Location = new Point(392, 258);
+            payrollCard.Size = new Size(368, 195);
+
+            Label lblPayTitle = new Label
+            {
+                Text = "Payroll Statements",
+                Font = AppTheme.HeadingFont(13.5f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(24, 22),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+
+            Label lblPayDesc = new Label
+            {
+                Text = "Inspect your finalized pay periods, basic pay, overtime pay, and gross earnings.",
+                Font = AppTheme.LabelFont(9.5f),
+                ForeColor = AppTheme.MutedText,
+                Location = new Point(24, 56),
+                Size = new Size(320, 48),
+                BackColor = Color.Transparent
+            };
 
             Button btnViewPayroll = new Button
             {
-                Text = "View My Payroll",
-                Location = new Point(315, 250),
-                Size = new Size(265, 45),
-                BackColor = Color.FromArgb(245, 240, 240),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Text = "VIEW MY PAYROLL",
+                Location = new Point(24, 126),
+                Size = new Size(320, 42)
             };
+            AppTheme.StyleSecondaryButton(btnViewPayroll);
             btnViewPayroll.Click += (s, e) => currentEmployee.viewPayroll();
 
-            Controls.Add(topPanel);
-            Controls.Add(grpProfile);
-            Controls.Add(btnViewAttendance);
-            Controls.Add(btnViewPayroll);
+            payrollCard.Controls.Add(lblPayTitle);
+            payrollCard.Controls.Add(lblPayDesc);
+            payrollCard.Controls.Add(btnViewPayroll);
+
+            mainContainer.Controls.Add(profileCard);
+            mainContainer.Controls.Add(attendanceCard);
+            mainContainer.Controls.Add(payrollCard);
+
+            Controls.Add(mainContainer);
+            Controls.Add(topBanner);
+
+            Resize += (s, e) => CenterContainer();
+            Shown += (s, e) => CenterContainer();
+        }
+
+        private void CenterContainer()
+        {
+            int availableHeight = ClientSize.Height - topBanner.Height;
+            int x = Math.Max(20, (ClientSize.Width - mainContainer.Width) / 2);
+            int y = topBanner.Height + Math.Max(20, (availableHeight - mainContainer.Height) / 2);
+            mainContainer.Location = new Point(x, y);
+        }
+
+        private void AddProfileField(Panel parent, string labelText, string valueText, int x, int y)
+        {
+            Label lblCaption = new Label
+            {
+                Text = labelText,
+                Font = AppTheme.LabelFont(8f, bold: true),
+                ForeColor = AppTheme.MutedText,
+                Location = new Point(x, y),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+
+            Label lblValue = new Label
+            {
+                Text = valueText,
+                Font = AppTheme.SubheadingFont(11f),
+                ForeColor = AppTheme.InkDark,
+                Location = new Point(x, y + 20),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+
+            parent.Controls.Add(lblCaption);
+            parent.Controls.Add(lblValue);
         }
     }
 }

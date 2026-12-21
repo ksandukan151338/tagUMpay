@@ -8,9 +8,8 @@ namespace tagUMpay
     public partial class PayrollRecordsForm : Form
     {
         private readonly bool isAdmin;
-        private readonly Employee currentEmployee;
+        private readonly Employee? currentEmployee;
 
-        // TEMPORARY IN-MEMORY STORAGE FOR UNSAVED GENERATED RECORDS.
         private List<PayrollRecord> generatedPayrollRecords =
             new List<PayrollRecord>();
 
@@ -28,25 +27,31 @@ namespace tagUMpay
         {
         }
 
+#pragma warning disable CS8618
         public PayrollRecordsForm(
             bool isAdmin,
-            Employee currentEmployee)
+            Employee? currentEmployee)
+#pragma warning restore CS8618
         {
             InitializeComponent();
             this.isAdmin = isAdmin;
             this.currentEmployee = currentEmployee;
 
-            // CREATE PAYROLL PERIOD TYPE CONTROLS
+            ApplyThemeStyles();
+
             lblPeriodType = new Label
             {
                 Text = "Payroll Period Type:",
-                AutoSize = true
+                AutoSize = true,
+                ForeColor = AppTheme.MidnightBurgundy,
+                Font = AppTheme.LabelFont(9f, bold: true)
             };
 
             cmbPeriodType = new ComboBox
             {
                 Size = new Size(210, 28),
-                DropDownStyle = ComboBoxStyle.DropDownList
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = AppTheme.InputFont()
             };
 
             if (isAdmin)
@@ -72,12 +77,13 @@ namespace tagUMpay
             pnlPeriod.Controls.Add(lblPeriodType);
             pnlPeriod.Controls.Add(cmbPeriodType);
 
-            // CREATE MONTH SELECTION CONTROLS
             lblPeriodMonth = new Label
             {
                 Text = "Month:",
                 AutoSize = true,
-                Visible = false
+                Visible = false,
+                ForeColor = AppTheme.MidnightBurgundy,
+                Font = AppTheme.LabelFont(9f, bold: true)
             };
 
             dtpPeriodMonth = new DateTimePicker
@@ -109,7 +115,6 @@ namespace tagUMpay
             {
                 LoadEmployeeChoices();
 
-                // Top row spacing for Admin
                 lblEmployee.Location = new Point(15, 12);
                 cmbEmployee.Location = new Point(15, lblEmployee.Bottom + 5);
 
@@ -122,7 +127,6 @@ namespace tagUMpay
                 btnGenerate.Location = new Point(dtpTo.Right + 18, dtpTo.Top - 2);
                 btnView.Location = new Point(btnGenerate.Right + 10, dtpTo.Top - 2);
 
-                // Second row spacing for Admin
                 int row2Top = cmbEmployee.Bottom + 14;
                 lblPeriodType.Location = new Point(15, row2Top + 4);
                 cmbPeriodType.Location = new Point(lblPeriodType.Right + 10, row2Top);
@@ -143,7 +147,6 @@ namespace tagUMpay
             }
             else
             {
-                // Hide Admin-only controls (including the manual Filter button)
                 lblEmployee.Visible = false;
                 cmbEmployee.Visible = false;
                 btnGenerate.Visible = false;
@@ -162,7 +165,6 @@ namespace tagUMpay
                     return;
                 }
 
-                // Clean 2-row layout for Employee with zero overlaps
                 lblFrom.Location = new Point(15, 12);
                 dtpFrom.Location = new Point(15, lblFrom.Bottom + 5);
 
@@ -178,7 +180,6 @@ namespace tagUMpay
 
                 pnlPeriod.Height = cmbPeriodType.Bottom + 16;
 
-                // Default to "All Periods" and hook up automatic filtering
                 cmbPeriodType.SelectedIndex = 0;
                 cmbPeriodType.SelectedIndexChanged += cmbPeriodType_SelectedIndexChanged;
                 dtpPeriodMonth.ValueChanged += dtpPeriodMonth_ValueChanged;
@@ -189,7 +190,29 @@ namespace tagUMpay
             }
         }
 
-        // LOAD EMPLOYEES INTO THE DROPDOWN
+        private void ApplyThemeStyles()
+        {
+            BackColor = AppTheme.BlushCanvas;
+
+            Panel topBanner = AppTheme.CreateTopBanner(
+                isAdmin ? "Payroll Preparation & Disbursement" : "My Payroll Statements",
+                compact: true
+            );
+            Controls.Add(topBanner);
+            topBanner.SendToBack();
+
+            pnlPeriod.BackColor = AppTheme.PowderWhite;
+
+            AppTheme.StyleDataGridView(dgvPayroll);
+            AppTheme.StylePrimaryButton(btnGenerate);
+            AppTheme.StyleSecondaryButton(btnView);
+            AppTheme.StylePrimaryButton(btnSavePayroll);
+            AppTheme.StyleSecondaryButton(btnClose);
+
+            lblTotalGross.ForeColor = AppTheme.MidnightBurgundy;
+            lblTotalGross.Font = AppTheme.HeadingFont(12f);
+        }
+
         private void LoadEmployeeChoices()
         {
             List<Employee> employeeChoices =
@@ -213,8 +236,7 @@ namespace tagUMpay
             cmbEmployee.SelectedIndex = 0;
         }
 
-        // AUTOMATIC FILTER WHEN EMPLOYEE CHANGES FROM OR TO DATE PICKERS
-        private void EmployeeDateFilter_ValueChanged(object sender, EventArgs e)
+        private void EmployeeDateFilter_ValueChanged(object? sender, EventArgs e)
         {
             if (!isAdmin && cmbPeriodType.SelectedItem?.ToString() == "Custom")
             {
@@ -222,15 +244,14 @@ namespace tagUMpay
             }
         }
 
-        // PAYROLL PERIOD SELECTION
         private void cmbPeriodType_SelectedIndexChanged(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
             if (cmbPeriodType.SelectedItem == null)
                 return;
 
             string selectedPeriod =
-                cmbPeriodType.SelectedItem.ToString();
+                cmbPeriodType.SelectedItem.ToString() ?? "Custom";
 
             if (selectedPeriod == "All Periods")
             {
@@ -266,7 +287,6 @@ namespace tagUMpay
             }
         }
 
-        // SET THE DATES BASED ON THE SELECTED MONTH AND PERIOD
         private void SetStandardPayrollPeriod()
         {
             if (cmbPeriodType.SelectedItem == null)
@@ -274,7 +294,7 @@ namespace tagUMpay
 
             DateTime selectedMonth = dtpPeriodMonth.Value;
             string selectedPeriod =
-                cmbPeriodType.SelectedItem.ToString();
+                cmbPeriodType.SelectedItem.ToString() ?? "";
 
             if (selectedPeriod == "1st - 15th")
             {
@@ -307,9 +327,8 @@ namespace tagUMpay
             }
         }
 
-        // UPDATE PAYROLL DATES AND AUTO-FILTER WHEN MONTH CHANGES
         private void dtpPeriodMonth_ValueChanged(
-            object sender, EventArgs e)
+            object? sender, EventArgs e)
         {
             SetStandardPayrollPeriod();
 
@@ -319,7 +338,6 @@ namespace tagUMpay
             }
         }
 
-        // AUTOMATICALLY FILTER AND DISPLAY EMPLOYEE PAYROLL
         private void ApplyEmployeePayrollFilter()
         {
             if (isAdmin || currentEmployee == null)
@@ -353,7 +371,6 @@ namespace tagUMpay
             DisplayPayrollRecords(savedRecords);
         }
 
-        // CLEAR THE PAYROLL TABLE
         private void ClearPayrollTable()
         {
             dgvPayroll.Rows.Clear();
@@ -361,8 +378,7 @@ namespace tagUMpay
                 "Total Gross Pay: ₱0.00";
         }
 
-        // GENERATE PAYROLL
-        private void btnGenerate_Click(object sender, EventArgs e)
+        private void btnGenerate_Click(object? sender, EventArgs e)
         {
             if (!isAdmin)
                 return;
@@ -546,8 +562,7 @@ namespace tagUMpay
             );
         }
 
-        // VIEW PREVIOUSLY SAVED PAYROLL
-        private void btnView_Click(object sender, EventArgs e)
+        private void btnView_Click(object? sender, EventArgs e)
         {
             if (dtpFrom.Value.Date > dtpTo.Value.Date)
             {
@@ -629,7 +644,6 @@ namespace tagUMpay
             }
         }
 
-        // DISPLAY SAVED PAYROLL RECORDS
         private void DisplayPayrollRecords(
             List<PayrollRecord> records)
         {
@@ -659,8 +673,7 @@ namespace tagUMpay
                 totalGrossPay.ToString("N2");
         }
 
-        // SAVE GENERATED PAYROLL
-        private void btnSavePayroll_Click(object sender, EventArgs e)
+        private void btnSavePayroll_Click(object? sender, EventArgs e)
         {
             if (!isAdmin)
                 return;
@@ -713,8 +726,7 @@ namespace tagUMpay
             btnSavePayroll.Enabled = false;
         }
 
-        // CLOSE FORM
-        private void btnClose_Click(object sender, EventArgs e)
+        private void btnClose_Click(object? sender, EventArgs e)
         {
             Close();
         }

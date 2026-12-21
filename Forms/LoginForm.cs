@@ -10,10 +10,11 @@ namespace tagUMpay
         private TextBox txtPassword;
         private Button btnLogin;
         private Label lblMessage;
+        private Panel loginCard;
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+#pragma warning disable CS8618
         public LoginForm()
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+#pragma warning restore CS8618
         {
             SetupUI();
         }
@@ -21,98 +22,133 @@ namespace tagUMpay
         private void SetupUI()
         {
             Text = "tagUMpay - Login";
-            Size = new Size(400, 330);
+            MinimumSize = new Size(760, 560);
             StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
-            BackColor = Color.White;
+            WindowState = FormWindowState.Maximized;
+            BackColor = AppTheme.BlushCanvas;
 
-            Panel headerPanel = new Panel
+            Panel headerPanel = AppTheme.CreateTopBanner(
+                "Employee Payroll & Attendance Management"
+            );
+
+            loginCard = AppTheme.CreateRoundedCard(16);
+            loginCard.Size = new Size(440, 390);
+
+            // Top accent strip inside the login card
+            Control cardLogo = AppTheme.CreateLogoControl(22f);
+            // Draw maroon badge behind the card logo
+            Panel badgeBox = new Panel
             {
-                Dock = DockStyle.Top,
-                Height = 70,
-                BackColor = Color.FromArgb(122, 28, 28)
+                Size = new Size(cardLogo.Width + 24, cardLogo.Height + 10),
+                Location = new Point((loginCard.Width - (cardLogo.Width + 24)) / 2, 26),
+                BackColor = AppTheme.MidnightBurgundy
+            };
+            cardLogo.Location = new Point(12, 5);
+            badgeBox.Controls.Add(cardLogo);
+
+            Label lblCardTitle = new Label
+            {
+                Text = "Sign In to Your Account",
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Size = new Size(360, 32),
+                Location = new Point(40, 78),
+                BackColor = Color.Transparent
             };
 
-            Label lblBrand = new Label
+            Label lblCardSub = new Label
             {
-                Text = "tagUMpay",
-                ForeColor = Color.FromArgb(201, 154, 46),
-                Font = new Font("Segoe UI", 18, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(20, 10)
+                Text = "Enter your institutional credentials to continue",
+                Font = AppTheme.LabelFont(9f),
+                ForeColor = AppTheme.MutedText,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Size = new Size(360, 20),
+                Location = new Point(40, 110),
+                BackColor = Color.Transparent
             };
-
-            Label lblSub = new Label
-            {
-                Text = "Employee Payroll & Attendance Management",
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 8.5f),
-                AutoSize = true,
-                Location = new Point(22, 43)
-            };
-
-            headerPanel.Controls.Add(lblBrand);
-            headerPanel.Controls.Add(lblSub);
 
             Label lblUser = new Label
             {
-                Text = "Username",
-                Location = new Point(40, 92),
-                AutoSize = true
+                Text = "USERNAME",
+                Font = AppTheme.LabelFont(8.5f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(40, 146),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
-            txtUsername = new TextBox
-            {
-                Location = new Point(40, 114),
-                Width = 300,
-                Font = new Font("Segoe UI", 10)
-            };
+            txtUsername = AppTheme.CreateRoundedInputBox(
+                loginCard,
+                new Point(40, 168),
+                360,
+                isPassword: false
+            );
 
             Label lblPass = new Label
             {
-                Text = "Password",
-                Location = new Point(40, 152),
-                AutoSize = true
+                Text = "PASSWORD",
+                Font = AppTheme.LabelFont(8.5f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(40, 218),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
 
-            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
-                this,
-                new Point(40, 174),
-                300,
-                new Font("Segoe UI", 10)
+            txtPassword = AppTheme.CreateRoundedInputBox(
+                loginCard,
+                new Point(40, 240),
+                360,
+                isPassword: true
             );
 
             lblMessage = new Label
             {
                 ForeColor = Color.Firebrick,
-                Location = new Point(40, 208),
-                Size = new Size(300, 20)
+                Font = AppTheme.LabelFont(8.5f, bold: true),
+                Location = new Point(40, 286),
+                Size = new Size(360, 22),
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent
             };
 
             btnLogin = new Button
             {
                 Text = "LOG IN",
-                Location = new Point(40, 236),
-                Size = new Size(300, 36),
-                BackColor = Color.FromArgb(122, 28, 28),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
+                Location = new Point(40, 316),
+                Size = new Size(360, 42)
             };
+            AppTheme.StylePrimaryButton(btnLogin);
             btnLogin.Click += BtnLogin_Click;
 
+            loginCard.Controls.Add(badgeBox);
+            loginCard.Controls.Add(lblCardTitle);
+            loginCard.Controls.Add(lblCardSub);
+            loginCard.Controls.Add(lblUser);
+            loginCard.Controls.Add(lblPass);
+            loginCard.Controls.Add(lblMessage);
+            loginCard.Controls.Add(btnLogin);
+
+            Controls.Add(loginCard);
             Controls.Add(headerPanel);
-            Controls.Add(lblUser);
-            Controls.Add(txtUsername);
-            Controls.Add(lblPass);
-            Controls.Add(lblMessage);
-            Controls.Add(btnLogin);
 
             AcceptButton = btnLogin;
+
+            Resize += (s, e) => CenterLoginCard(headerPanel);
+            Shown += (s, e) => CenterLoginCard(headerPanel);
         }
 
-        private User FindAccount(string username)
+        private void CenterLoginCard(Panel headerPanel)
+        {
+            int availableHeight = ClientSize.Height - headerPanel.Height;
+            int x = Math.Max(20, (ClientSize.Width - loginCard.Width) / 2);
+            int y = headerPanel.Height + Math.Max(20, (availableHeight - loginCard.Height) / 2);
+            loginCard.Location = new Point(x, y);
+        }
+
+        private User? FindAccount(string username)
         {
             Admin admin = DatabaseHelper.GetAdminByUsername(username);
             if (admin != null)
@@ -129,13 +165,13 @@ namespace tagUMpay
             return null;
         }
 
-        private void BtnLogin_Click(object sender, EventArgs e)
+        private void BtnLogin_Click(object? sender, EventArgs e)
         {
             lblMessage.Text = "";
 
             try
             {
-                User currentUser = FindAccount(txtUsername.Text.Trim());
+                User? currentUser = FindAccount(txtUsername.Text.Trim());
 
                 if (currentUser == null)
                 {

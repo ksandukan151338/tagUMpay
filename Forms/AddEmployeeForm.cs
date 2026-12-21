@@ -37,36 +37,44 @@ namespace tagUMpay
 
             txtOtherExtension.Visible = isOther;
             txtOtherExtension.Enabled = isOther;
+            if (txtOtherExtension.Parent != null)
+            {
+                txtOtherExtension.Parent.Visible = isOther;
+            }
         }
 
         private void SetupUI()
         {
             Text = "tagUMpay - Add Employee";
-            Size = new Size(450, 650);
+            Size = new Size(470, 680);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.White;
+            BackColor = AppTheme.BlushCanvas;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
+
+            Panel header = AppTheme.CreateTopBanner("Add Employee Record", compact: true);
 
             pnlContent = new Panel
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
-                AutoScrollMinSize = new Size(0, 820)
+                BackColor = AppTheme.PowderWhite,
+                AutoScrollMinSize = new Size(0, 840)
             };
 
             Controls.Add(pnlContent);
+            Controls.Add(header);
 
             // Form Title
             Label lblTitle = new Label
             {
                 Text = "Add New Employee",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(30, 20),
-                AutoSize = true
+                Font = AppTheme.HeadingFont(15f),
+                ForeColor = AppTheme.MidnightBurgundy,
+                Location = new Point(30, 18),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
-
             pnlContent.Controls.Add(lblTitle);
 
             // Required Fields Instruction
@@ -74,34 +82,34 @@ namespace tagUMpay
             {
                 Text = "* All fields marked with an asterisk (*) must be filled out.",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Italic),
-                ForeColor = Color.FromArgb(122, 28, 28),
-                Location = new Point(30, 55),
-                AutoSize = true
+                ForeColor = AppTheme.MutedText,
+                Location = new Point(30, 50),
+                AutoSize = true,
+                BackColor = Color.Transparent
             };
-
             pnlContent.Controls.Add(lblInstruction);
 
             // First Name
-            AddRequiredLabel("First Name", 30, 90);
-            txtFirstName = AddTextBox(30, 115);
+            AddRequiredLabel("First Name", 30, 84);
+            txtFirstName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 108), 380);
 
             // Middle Name
-            AddLabel("Middle Name (Optional)", 30, 155);
-            txtMiddleName = AddTextBox(30, 180);
+            AddLabel("Middle Name (Optional)", 30, 152);
+            txtMiddleName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 176), 380);
 
             // Last Name
             AddRequiredLabel("Last Name", 30, 220);
-            txtLastName = AddTextBox(30, 245);
+            txtLastName = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 244), 380);
 
             // Name Extension
-            AddLabel("Name Extension (Optional)", 30, 285);
+            AddLabel("Name Extension (Optional)", 30, 288);
 
             cmbExtension = new ComboBox
             {
-                Location = new Point(30, 310),
-                Width = 360,
+                Location = new Point(30, 312),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10)
+                Font = AppTheme.InputFont()
             };
 
             cmbExtension.Items.AddRange(new object[]
@@ -111,25 +119,28 @@ namespace tagUMpay
 
             cmbExtension.SelectedIndex = 0;
             cmbExtension.SelectedIndexChanged += CmbExtension_SelectedIndexChanged;
-
             pnlContent.Controls.Add(cmbExtension);
 
             // Custom Extension
-            AddRequiredLabel("Enter Other Extension", 30, 345);
+            AddRequiredLabel("Enter Other Extension", 30, 348);
 
-            txtOtherExtension = AddTextBox(30, 370);
+            txtOtherExtension = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 372), 380);
             txtOtherExtension.Visible = false;
             txtOtherExtension.Enabled = false;
+            if (txtOtherExtension.Parent != null)
+            {
+                txtOtherExtension.Parent.Visible = false;
+            }
 
             // Position Dropdown
-            AddRequiredLabel("Position", 30, 410);
+            AddRequiredLabel("Position", 30, 416);
 
             cmbPosition = new ComboBox
             {
-                Location = new Point(30, 435),
-                Width = 360,
+                Location = new Point(30, 440),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10),
+                Font = AppTheme.InputFont(),
                 FormattingEnabled = true
             };
 
@@ -140,22 +151,21 @@ namespace tagUMpay
                     e.Value = pos.PositionName + " (₱" + pos.DailyRate.ToString("N2") + "/day)";
                 }
             };
-
             pnlContent.Controls.Add(cmbPosition);
 
             // Contact Information
-            AddRequiredLabel("Contact Information", 30, 475);
-            txtContactInfo = AddTextBox(30, 500);
+            AddRequiredLabel("Contact Information", 30, 478);
+            txtContactInfo = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 502), 380);
 
             // Employment Status
-            AddRequiredLabel("Employment Status", 30, 540);
+            AddRequiredLabel("Employment Status", 30, 546);
 
             cmbStatus = new ComboBox
             {
-                Location = new Point(30, 565),
-                Width = 360,
+                Location = new Point(30, 570),
+                Width = 380,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10)
+                Font = AppTheme.InputFont()
             };
 
             cmbStatus.Items.AddRange(new object[]
@@ -167,48 +177,39 @@ namespace tagUMpay
             });
 
             cmbStatus.SelectedIndex = 0;
-
             pnlContent.Controls.Add(cmbStatus);
 
             // Username
-            AddRequiredLabel("Username", 30, 605);
-            txtUsername = AddTextBox(30, 630);
+            AddRequiredLabel("Username", 30, 608);
+            txtUsername = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 632), 380);
 
             // Password with embedded Eye toggle button
-            AddRequiredLabel("Password", 30, 670);
-            txtPassword = PasswordEyeHelper.CreatePasswordBoxWithEye(
-                pnlContent,
-                new Point(30, 695),
-                360,
-                new Font("Segoe UI", 10)
-            );
+            AddRequiredLabel("Password", 30, 676);
+            txtPassword = AppTheme.CreateRoundedInputBox(pnlContent, new Point(30, 700), 380, isPassword: true);
 
             // Save Button
             btnSave = new Button
             {
                 Text = "SAVE EMPLOYEE",
-                Location = new Point(30, 740),
-                Size = new Size(175, 40),
-                BackColor = Color.FromArgb(122, 28, 28),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(30, 754),
+                Size = new Size(184, 42)
             };
+            AppTheme.StylePrimaryButton(btnSave);
             btnSave.Click += BtnSave_Click;
 
             // Cancel Button
             btnCancel = new Button
             {
                 Text = "CANCEL",
-                Location = new Point(215, 740),
-                Size = new Size(175, 40),
-                BackColor = Color.LightGray,
-                FlatStyle = FlatStyle.Flat
+                Location = new Point(226, 754),
+                Size = new Size(184, 42)
             };
+            AppTheme.StyleSecondaryButton(btnCancel);
             btnCancel.Click += (s, e) => Close();
 
             pnlContent.Controls.Add(btnSave);
             pnlContent.Controls.Add(btnCancel);
-            pnlContent.AutoScrollMinSize = new Size(0, 795);
+            pnlContent.AutoScrollMinSize = new Size(0, 820);
         }
 
         private void LoadPositions()
@@ -239,7 +240,6 @@ namespace tagUMpay
             }
         }
 
-        // Creates a regular label for optional fields
         private void AddLabel(string text, int x, int y)
         {
             Label label = new Label
@@ -247,13 +247,14 @@ namespace tagUMpay
                 Text = text,
                 Location = new Point(x, y),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9)
+                Font = AppTheme.LabelFont(9f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                BackColor = Color.Transparent
             };
 
             pnlContent.Controls.Add(label);
         }
 
-        // Creates a label with a red asterisk
         private void AddRequiredLabel(string text, int x, int y)
         {
             Label lbl = new Label
@@ -261,7 +262,9 @@ namespace tagUMpay
                 Text = text,
                 Location = new Point(x, y),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9)
+                Font = AppTheme.LabelFont(9f, bold: true),
+                ForeColor = AppTheme.MidnightBurgundy,
+                BackColor = Color.Transparent
             };
 
             Label lblAsterisk = new Label
@@ -273,32 +276,16 @@ namespace tagUMpay
                 ),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                ForeColor = Color.Red
+                ForeColor = Color.Firebrick,
+                BackColor = Color.Transparent
             };
 
             pnlContent.Controls.Add(lbl);
             pnlContent.Controls.Add(lblAsterisk);
         }
 
-        // Creates a textbox
-        private TextBox AddTextBox(int x, int y)
-        {
-            TextBox textBox = new TextBox
-            {
-                Location = new Point(x, y),
-                Width = 360,
-                Font = new Font("Segoe UI", 10)
-            };
-
-            pnlContent.Controls.Add(textBox);
-
-            return textBox;
-        }
-
-        // SAVE EMPLOYEE
         private void BtnSave_Click(object? sender, EventArgs e)
         {
-            // Check required fields
             if (string.IsNullOrWhiteSpace(txtFirstName.Text) ||
                 string.IsNullOrWhiteSpace(txtLastName.Text) ||
                 !(cmbPosition.SelectedItem is Position selectedPosition) ||
@@ -316,7 +303,6 @@ namespace tagUMpay
                 return;
             }
 
-            // Check custom name extension
             if (cmbExtension.SelectedItem?.ToString() == "Other" &&
                 string.IsNullOrWhiteSpace(txtOtherExtension.Text))
             {
@@ -331,7 +317,6 @@ namespace tagUMpay
                 return;
             }
 
-            // Create new employee
             Employee newEmployee = new Employee
             {
                 FirstName = txtFirstName.Text.Trim(),
